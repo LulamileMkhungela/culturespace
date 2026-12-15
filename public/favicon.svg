@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <style>
+      .bg{fill:#1A1612}
+      .clay{fill:#C45A2C}
+      .ochre{fill:#D89B3D}
+      .sand{fill:#F6F1E8}
+    </style>
+  </defs>
+  <rect class="bg" width="64" height="64" rx="14"/>
+  <!-- Ndebele-inspired geometric mark -->
+  <g transform="translate(32 32)">
+    <!-- outer diamond -->
+    <polygon class="clay" points="0,-22 22,0 0,22 -22,0"/>
+    <polygon class="bg" points="0,-16 16,0 0,16 -16,0"/>
+    <!-- inner diamond -->
+    <polygon class="ochre" points="0,-11 11,0 0,11 -11,0"/>
+    <polygon class="bg" points="0,-6 6,0 0,6 -6,0"/>
+    <!-- center -->
+    <rect class="sand" x="-2.5" y="-2.5" width="5" height="5" transform="rotate(45)"/>
+    <!-- step accents -->
+    <rect class="sand" x="-18" y="-1.5" width="5" height="3"/>
+    <rect class="sand" x="13" y="-1.5" width="5" height="3"/>
+    <rect class="sand" x="-1.5" y="-18" width="3" height="5"/>
+    <rect class="sand" x="-1.5" y="13" width="3" height="5"/>
+  </g>
+</svg>
