@@ -44,7 +44,9 @@ export function getWhatsAppProductUrl(product) {
     `I'm interested in this item:`,
     '',
     `*${product.name}*`,
-    `Price: ${formatPrice(product.price)}`,
+    product.sourceOnRequest
+      ? (product.sourceOnRequestNote || 'Availability and price: please confirm sourcing and authenticity before purchase.')
+      : `Price: ${formatPrice(product.price)}`,
     `Category: ${product.category}`,
     `Culture: ${product.culture}`,
     '',

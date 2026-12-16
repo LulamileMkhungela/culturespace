@@ -48,6 +48,15 @@ html {
   text-rendering: optimizeLegibility;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 body {
   margin: 0;
   font-family: var(--sans);
@@ -105,6 +114,22 @@ table {
 .container {
   width: min(100% - 48px, var(--max));
   margin-inline: auto;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 2000;
+  padding: 12px 16px;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 3px;
+}
+.skip-link:focus {
+  top: 16px;
 }
 
 .section {
@@ -945,6 +970,12 @@ table {
   overflow: hidden;
   border-radius: 2px;
 }
+.product-card-image-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+}
 .product-card-media img {
   width: 100%;
   height: 100%;
@@ -1077,6 +1108,12 @@ table {
 }
 .price-current {
   font-weight: 600;
+}
+.price-on-request {
+  color: var(--clay);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 700;
 }
 .price-compare {
   color: #9A9288;
@@ -1767,11 +1804,15 @@ table {
   color: #B8AEA0;
 }
 
+.shop-year-select {
+  width: clamp(180px, 23vw, 260px);
+  min-width: 180px;
+}
 .shop-layout {
   display: grid;
   grid-template-columns: 270px minmax(0, 1fr);
   gap: 48px;
-  padding: 48px 0 80px;
+  padding: 42px 0 80px;
   align-items: start;
 }
 .shop-sidebar {
@@ -1790,6 +1831,154 @@ table {
 }
 .filter-block:first-child {
   padding-top: 0;
+}
+.shop-filter-help {
+  margin: -5px 0 12px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.shop-filter-subtitle {
+  color: var(--ink-muted);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.shop-filter-select {
+  min-width: 0;
+  width: 100%;
+}
+.shop-archive-note {
+  margin: 12px 0 0;
+  color: var(--terracotta);
+}
+.shop-search-form {
+  display: flex;
+  gap: 8px;
+}
+.shop-search-form .price-input {
+  width: 100%;
+}
+.shop-search-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: min(100%, 440px);
+  max-height: 320px;
+  overflow-y: auto;
+  background: #fffdf9;
+  border: 1px solid rgba(26,22,18,0.12);
+  border-radius: 3px;
+  box-shadow: 0 10px 24px rgba(26,22,18,0.14);
+}
+.shop-search-suggestions-title {
+  padding: 8px 11px 5px;
+  color: var(--ink-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.shop-search-suggestions ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shop-search-suggestions li + li {
+  border-top: 1px solid rgba(26,22,18,0.08);
+}
+.shop-search-suggestions button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.shop-search-suggestions button:hover,
+.shop-search-suggestions button:focus-visible {
+  background: #F3EBDF;
+}
+.shop-search-suggestions button span {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.shop-search-suggestions button small {
+  flex: 0 0 auto;
+  color: var(--ink-muted);
+  font-size: 10px;
+  text-align: right;
+}
+.shop-category-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.shop-facet-group,
+.shop-subcategory-block {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(26,22,18,0.08);
+}
+.shop-facet-group-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: var(--ink-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+.shop-culture-subcategory,
+.shop-sport-subcategory {
+  margin-top: 14px;
+  padding: 13px;
+  background: #FBF8F3;
+  border: 1px solid rgba(26,22,18,0.1);
+  border-left: 3px solid rgba(199,91,57,0.48);
+  border-radius: 2px;
+}
+.shop-culture-subcategory {
+  margin-left: 8px;
+}
+.shop-nested-help {
+  margin-top: 0;
+}
+.shop-facet-meta {
+  margin: 8px 0 0;
+  color: var(--ink-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.shop-team-placeholder {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed rgba(26,22,18,0.2);
+  border-radius: 3px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.shop-facet-field + .shop-facet-field {
+  margin-top: 14px;
+}
+.shop-facet-field-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .filter-title {
   font-size: 12px;
@@ -1825,6 +2014,14 @@ table {
 }
 .filter-option:hover {
   color: var(--ink);
+}
+.filter-option:disabled {
+  color: #8A8278;
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.filter-option:disabled:hover {
+  color: #8A8278;
 }
 .filter-option.active {
   color: var(--clay);
@@ -1904,11 +2101,63 @@ table {
   font-size: 14px;
   color: var(--ink-muted);
 }
-.shop-toolbar-right {
+.shop-toolbar-controls {
   display: flex;
+  flex: 1 1 560px;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: var(--white);
+  border: 1px solid rgba(26,22,18,0.14);
+  border-radius: 3px;
+}
+.shop-toolbar-search {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 260px;
+  min-width: 180px;
+}
+.shop-toolbar-search .shop-search-form,
+.shop-toolbar-search .price-input {
+  width: 100%;
+  min-width: 0;
+}
+.shop-toolbar-year {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+}
+.shop-toolbar-year label {
+  color: var(--ink-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.shop-toolbar-year-help {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.shop-toolbar-summary {
+  display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
+}
+.shop-count-caption {
+  margin: 4px 0 0;
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.shop-view-results {
+  margin-top: 12px;
+  justify-content: center;
 }
 .sort-select {
   padding: 12px 16px;
@@ -1935,6 +2184,13 @@ table {
   cursor: pointer;
   align-items: center;
   gap: 10px;
+}
+.shop-view-results {
+  width: 100%;
+  color: #fff;
+  background: var(--terracotta);
+  border: 1px solid var(--terracotta);
+  font-weight: 700;
 }
 .active-filters {
   display: flex;
@@ -1965,7 +2221,38 @@ table {
   display: flex;
 }
 .filter-pill button:hover { color: var(--clay); }
-
+.shop-clear-pill {
+  background: transparent;
+  cursor: pointer;
+}
+.shop-culture-note,
+.shop-sport-note,
+.shop-era-note {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 18px;
+  padding: 15px 18px;
+  background: #FBF8F3;
+  border: 1px solid rgba(26,22,18,0.1);
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.shop-culture-note strong,
+.shop-sport-note strong,
+.shop-era-note strong {
+  color: var(--ink);
+}
+.shop-timeline-note a {
+  width: fit-content;
+  color: var(--clay);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.shop-timeline-note a:hover {
+  color: var(--ink);
+}
 .shop-empty {
   padding: 72px 24px;
   text-align: center;
@@ -1982,6 +2269,17 @@ table {
 .shop-empty p {
   color: var(--ink-muted);
   margin-bottom: 24px;
+}
+.shop-empty .shop-empty-detail {
+  margin-top: -10px;
+  color: var(--clay);
+  font-weight: 600;
+}
+.shop-empty-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 /* ===========================================
@@ -3135,6 +3433,11 @@ table {
 @media (max-width: 700px) {
   .container { width: min(100% - 40px, var(--max)); }
   .section { padding: 64px 0; }
+  .shop-toolbar { align-items: flex-start; }
+  .shop-toolbar-summary { align-items: flex-start; }
+  .shop-toolbar-controls { width: 100%; flex-basis: 100%; }
+  .shop-toolbar-year { width: 100%; justify-content: space-between; }
+  .shop-year-select { width: min(100%, 260px); }
   .header-inner { width: min(100% - 40px, 1520px); gap: 16px; min-height: 72px; }
   .brand-name-main { font-size: 16px; letter-spacing: -0.01em; }
   .brand-name-sub { font-size: 8px; letter-spacing: 0.18em; }

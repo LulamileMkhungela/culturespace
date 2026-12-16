@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { fromMinorUnits, toMinorUnits } from '../utils/format.js';
 
 const CartContext = createContext(null);
 const STORAGE_KEY = 'culturespace_cart_v1';
@@ -71,7 +72,7 @@ export function CartProvider({ children }) {
   const clearCart = () => setItems([]);
 
   const count = useMemo(() => items.reduce((s, i) => s + i.qty, 0), [items]);
-  const subtotal = useMemo(() => items.reduce((s, i) => s + i.price * i.qty, 0), [items]);
+  const subtotal = useMemo(() => fromMinorUnits(items.reduce((sum, item) => sum + toMinorUnits(item.price) * item.qty, 0)), [items]);
 
   const value = {
     items,

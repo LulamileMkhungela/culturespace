@@ -38,8 +38,8 @@ export default function Newsletter() {
           </div>
           <div>
             {status === 'success' ? (
-              <div className="newsletter-success">
-                <strong>You're in.</strong> Welcome to the Culture Space community — we'll keep you close to the culture.
+              <div className="newsletter-success" role="status" aria-live="polite">
+                <strong>Thanks for your interest.</strong> This preview saves your signup in this browser only; email updates will be enabled when a newsletter service is connected.
               </div>
             ) : (
               <form className="newsletter-form" onSubmit={onSubmit}>
@@ -58,7 +58,7 @@ export default function Newsletter() {
             {status === 'error' && (
               <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 10 }}>Please enter a valid email address.</p>
             )}
-            <p className="newsletter-note">By subscribing, you agree to receive Culture Space updates. We respect your inbox and your culture. Unsubscribe any time.</p>
+            <p className="newsletter-note">Preview mode: your email is saved only in this browser. No marketing email is sent from this site yet.</p>
           </div>
         </div>
       </div>

@@ -114,7 +114,7 @@ export default function Contact() {
   const waNumber = (WHATSAPP_NUMBER || '').replace(/[^0-9]/g, '');
   const waLink = waNumber
     ? `https://wa.me/${waNumber}?text=${encodeURIComponent('Hi Culture Space! I have a question.')}`
-    : 'https://wa.me/';
+    : null;
 
   return (
     <>
@@ -151,7 +151,11 @@ export default function Contact() {
               <span className="contact-block-icon"><IconWhatsApp /></span>
               <div>
                 <span className="contact-block-label">WhatsApp</span>
-                <p><a href={waLink} target="_blank" rel="noopener noreferrer">Chat with us on WhatsApp</a></p>
+                <p>
+                  {waLink
+                    ? <a href={waLink} target="_blank" rel="noopener noreferrer">Chat with us on WhatsApp</a>
+                    : <>WhatsApp is being set up. In the meantime, <a href="https://www.instagram.com/culturespacesa/" target="_blank" rel="noopener noreferrer">message us on Instagram</a>.</>}
+                </p>
               </div>
             </div>
 

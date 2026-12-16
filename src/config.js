@@ -1,9 +1,8 @@
 /**
- * Site config
- * Update WHATSAPP_NUMBER to your real Culture Space WhatsApp business number (international format, no +, no spaces).
- * Example: 27721234567
+ * Site config. Keep the WhatsApp number blank until the verified business number
+ * is supplied via VITE_WHATSAPP_NUMBER (international digits, without a leading +).
  */
-export const WHATSAPP_NUMBER = '27721234567';
+export const WHATSAPP_NUMBER = String(import.meta.env?.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '');
 
 export const SITE = {
   name: 'Culture Space',

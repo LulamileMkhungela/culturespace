@@ -80,6 +80,7 @@ function BackToTop() {
 export default function App() {
   return (
     <div className="app">
+      <a className="skip-link" href="#main">Skip to main content</a>
       <ScrollToTop />
       <Header />
       <CartDrawer />

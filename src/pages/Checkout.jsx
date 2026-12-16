@@ -88,6 +88,12 @@ export default function Checkout() {
     const v = validate();
     if (v) { setError(v); return; }
     setSubmitting(true);
+    let whatsappTab = null;
+    if (paymentMethod === 'whatsapp') {
+      // Reserve the tab during the click gesture so popup blockers don't swallow the later redirect.
+      whatsappTab = window.open('about:blank', '_blank');
+      if (whatsappTab) whatsappTab.opener = null;
+    }
     try {
       if (paymentMethod === 'cod') {
         const res = await fetch('/api/orders/cod', {
@@ -126,8 +132,8 @@ export default function Checkout() {
         });
 
         clearCart();
-        // Open WhatsApp in a new tab, then take the user to the order confirmation page
-        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        // Send the reserved tab to WhatsApp; the order page keeps a manual link as a fallback.
+        if (whatsappTab) whatsappTab.location.href = waUrl;
         navigate(`/order/${data.order.id}?placed=1&whatsapp=1`);
         return;
       }
@@ -147,6 +153,7 @@ export default function Checkout() {
       } catch {}
       window.location.href = data.redirectUrl;
     } catch (err) {
+      if (whatsappTab && !whatsappTab.closed) whatsappTab.close();
       setError(err.message || 'Something went wrong. Please try again.');
       setSubmitting(false);
     }
@@ -232,7 +239,7 @@ export default function Checkout() {
                 </div>
                 <div className="form-field">
                   <label htmlFor="postalCode">Postal code *</label>
-                  <input id="postalCode" name="postalCode" value={form.postalCode} onChange={onChange} autoComplete="postal-code" required />
+                  <input id="postalCode" name="postalCode" value={form.postalCode} onChange={onChange} autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} placeholder="e.g. 2000" required />
                 </div>
                 <div className="form-field">
                   <label htmlFor="notes">Order note <span className="optional">(optional)</span></label>

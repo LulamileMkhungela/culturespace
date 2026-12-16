@@ -139,8 +139,8 @@ export default function Header() {
           <button type="button" onClick={() => { navigate('/shop?culture=Zulu'); setSearchOpen(false); }}>Zulu</button>
           <button type="button" onClick={() => { navigate('/shop?era=1990s'); setSearchOpen(false); }}>1990s</button>
           <button type="button" onClick={() => { navigate('/shop?era=1980s'); setSearchOpen(false); }}>1980s</button>
-          <button type="button" onClick={() => { navigate('/shop?audience=Women'); setSearchOpen(false); }}>Women</button>
-          <button type="button" onClick={() => { navigate('/shop?audience=Kids+%28Boys%29'); setSearchOpen(false); }}>Kids</button>
+          <button type="button" onClick={() => { navigate('/shop?category=Clothing&audience=Women'); setSearchOpen(false); }}>Women</button>
+          <button type="button" onClick={() => { navigate('/shop?category=Clothing&audience=Kids'); setSearchOpen(false); }}>Kids</button>
         </div>
       </div>
 

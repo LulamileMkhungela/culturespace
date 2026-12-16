@@ -1,6 +1,19 @@
+export const toMinorUnits = (amountZar) => {
+  const amount = Number(amountZar);
+  return Number.isFinite(amount) ? Math.round(amount * 100) : Number.NaN;
+};
+
+export const fromMinorUnits = (minorUnits) => Number(minorUnits) / 100;
+
 export const formatPrice = (amountZar) => {
-  const n = Number(amountZar);
-  return `R ${n.toLocaleString('en-ZA', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+  const minorUnits = toMinorUnits(amountZar);
+  const amount = fromMinorUnits(minorUnits);
+  const hasMinorUnits = Math.abs(minorUnits % 100) > 0;
+  const formatted = amount.toLocaleString('en-ZA', {
+    minimumFractionDigits: hasMinorUnits ? 2 : 0,
+    maximumFractionDigits: 2,
+  });
+  return `R ${formatted}`;
 };
 
 export const formatDate = (iso) => {
