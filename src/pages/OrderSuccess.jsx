@@ -18,22 +18,49 @@ export default function OrderSuccess() {
   const paidReturn = params.get('paid') === '1';
   const failed = params.get('failed') === '1';
 
-  const load = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch(`/api/orders/${id}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not load order.');
-      setOrder(data.order);
-      setError('');
-    } catch (e) {
-      setError(e.message || 'Could not load order.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    let active = true;
+    let interval = null;
+    let attempts = 0;
 
-  useEffect(() => { load(); }, [id]); // eslint-disable-line
+    const loadOrder = async (initial = false) => {
+      try {
+        if (initial) setLoading(true);
+        const res = await fetch(`/api/orders/${id}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not load order.');
+        if (!active) return;
+        setOrder(data.order);
+        setError('');
+        if (['paid', 'paid_demo'].includes(data.order.paymentStatus) && interval) {
+          window.clearInterval(interval);
+          interval = null;
+        }
+      } catch (e) {
+        if (active && initial) setError(e.message || 'Could not load order.');
+      } finally {
+        if (active && initial) setLoading(false);
+      }
+    };
+
+    loadOrder(true);
+    if (paidReturn) {
+      interval = window.setInterval(() => {
+        attempts += 1;
+        if (attempts > 20) {
+          window.clearInterval(interval);
+          interval = null;
+          return;
+        }
+        loadOrder();
+      }, 2500);
+    }
+
+    return () => {
+      active = false;
+      if (interval) window.clearInterval(interval);
+    };
+  }, [id, paidReturn]);
 
   // Clear cart once we land on a confirmed/placed order
   useEffect(() => {
@@ -127,10 +154,12 @@ export default function OrderSuccess() {
           : isWhatsApp
             ? 'Your order details were prepared for WhatsApp. If WhatsApp opened, send the message to complete your order. If it didn’t open, email us or message us on WhatsApp and quote your reference.'
             : failed
-              ? 'Your payment was not completed. No money was taken. You can return to checkout and try again.'
+              ? 'Yoco did not return a successful payment confirmation. If you see a charge on your account, contact us before trying again.'
               : isDemo
                 ? 'This is a Yoco demo checkout (no real payment is taken in demo mode). Complete the demo payment below to see the full order flow.'
-                : 'Your order was created. If you completed payment, confirmation will reflect shortly.';
+                : paidReturn && !isPaid
+                  ? 'Yoco has returned you to Culture Space. We are checking for payment confirmation; this can take a moment. Please do not pay again while we verify.'
+                  : 'Your order was created. If you completed payment, confirmation will reflect shortly.';
 
   return (
     <div className="order-success">

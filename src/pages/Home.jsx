@@ -2,12 +2,12 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import ProductCard from '../components/ProductCard.jsx';
 import Newsletter from '../components/Newsletter.jsx';
-import { getFeaturedProducts, PRODUCTS } from '../data/products.js';
+import { getFeaturedProducts } from '../data/products.js';
 import { STORIES } from '../data/stories.js';
 import { formatDate } from '../utils/format.js';
 
 const FEATURED = getFeaturedProducts().slice(0, 4);
-const JOURNAL = STORIES.slice(0, 3);
+const JOURNAL = [...STORIES].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
 
 function IconTruck() {
   return (<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7v-5z"/><circle cx="8" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>);
@@ -32,8 +32,8 @@ export default function Home() {
       <section className="hero">
         <div className="hero-media">
           <img
-            src="https://images.pexels.com/photos/39710444/pexels-photo-39710444.jpeg?auto=compress&cs=tinysrgb&w=1800"
-            alt="South African woman in vibrant traditional Xhosa attire standing in a natural landscape"
+            src="/images/hero-culture-space.jpg"
+            alt="Two people in contemporary South African streetwear beside a geometric city mural"
             fetchPriority="high"
           />
           <div className="hero-overlay" />
@@ -107,17 +107,17 @@ export default function Home() {
           </div>
           <div className="pillars-grid culture-cards-grid">
             {[
-              { name: 'Culture Space', label: 'Culture Space (General / Mix)', desc: 'The general collection — modern Mzansi style, sport, music, art, accessories and mixed heritage pieces.', img: '/images/sa-street-style.jpg' },
-              { name: 'Zulu', label: 'Zulu', desc: 'Beadwork, clothing, art and heritage pieces inspired by Zulu culture.', img: 'https://images.pexels.com/photos/30333006/pexels-photo-30333006.jpeg?auto=compress&cs=tinysrgb&w=900' },
-              { name: 'Xhosa', label: 'Xhosa', desc: 'Beadwork, clothing, prints and accessories inspired by Xhosa tradition.', img: 'https://images.pexels.com/photos/39710444/pexels-photo-39710444.jpeg?auto=compress&cs=tinysrgb&w=900' },
-              { name: 'Ndebele', label: 'Ndebele', desc: 'Bold geometry across clothing, beadwork, art and accessories.', img: 'https://images.pexels.com/photos/37692124/pexels-photo-37692124.jpeg?auto=compress&cs=tinysrgb&w=900' },
-              { name: 'Basotho', label: 'Basotho', desc: 'Blanket-inspired clothing, accessories and art with Basotho heritage.', img: '/images/sa-shweshwe-fabric.jpg' },
-              { name: 'Tsonga', label: 'Tsonga', desc: 'Colourful clothing, beadwork, accessories and art inspired by Tsonga culture.', img: 'https://images.pexels.com/photos/7825649/pexels-photo-7825649.jpeg?auto=compress&cs=tinysrgb&w=900' },
-              { name: 'Venda', label: 'Venda', desc: 'Traditional-inspired wraps, beadwork and art celebrating Venda heritage.', img: 'https://images.pexels.com/photos/38153686/pexels-photo-38153686.jpeg?auto=compress&cs=tinysrgb&w=900' },
-              { name: 'Sepedi', label: 'Sepedi (Pedi)', desc: 'Bright colour, beadwork and heritage pieces inspired by Sepedi culture.', img: 'https://images.pexels.com/photos/32568147/pexels-photo-32568147.jpeg?auto=compress&cs=tinysrgb&w=900' },
+              { name: 'Culture Space', label: 'Culture Space (General / Mix)', desc: 'The general collection — modern Mzansi style, sport, music, art, accessories and mixed heritage pieces.', img: '/images/hero-culture-space.jpg', alt: 'Two people in contemporary South African streetwear beside a geometric city mural' },
+              { name: 'Zulu', label: 'Zulu', desc: 'Beadwork, clothing, art and heritage pieces inspired by Zulu culture.', img: '/images/sa-beadwork-jewelry.jpg', alt: 'Colourful South African beadwork in a close-up editorial photograph' },
+              { name: 'Xhosa', label: 'Xhosa', desc: 'Beadwork, clothing, prints and accessories inspired by Xhosa tradition.', img: '/images/sa-craft-maker.jpg', alt: 'Hands threading glass beads in a craft workshop' },
+              { name: 'Ndebele', label: 'Ndebele', desc: 'Bold geometry across clothing, beadwork, art and accessories.', img: '/images/sa-ndebele-mural.jpg', alt: 'A hand-painted geometric mural on a South African homestead wall' },
+              { name: 'Basotho', label: 'Basotho', desc: 'Blanket-inspired clothing, accessories and art with Basotho heritage.', img: '/images/sa-basotho-blanket.jpg', alt: 'A Basotho blanket worn against a highland landscape' },
+              { name: 'Tsonga', label: 'Tsonga', desc: 'Colourful clothing, beadwork, accessories and art inspired by Tsonga culture.', img: '/images/sa-beaded-pins.jpg', alt: 'Colourful bead details in a South African craft collection' },
+              { name: 'Venda', label: 'Venda', desc: 'Traditional-inspired wraps, beadwork and art celebrating Venda heritage.', img: '/images/sa-pottery-collection.jpg', alt: 'Handmade pottery arranged in warm natural light' },
+              { name: 'Sepedi', label: 'Sepedi (Pedi)', desc: 'Bright colour, beadwork and heritage pieces inspired by Sepedi culture.', img: '/images/sa-language-cards.jpg', alt: 'Illustrated language learning cards with Southern African greetings' },
             ].map((c) => (
               <Link key={c.name} to={`/shop?culture=${encodeURIComponent(c.name)}`} className="category-tile" style={{ aspectRatio: '4/5', minHeight: 280 }}>
-                <img src={c.img} alt={`${c.label} culture`} loading="lazy" />
+                <img src={c.img} alt={c.alt} loading="lazy" />
                 <div className="category-tile-overlay" />
                 <div className="category-tile-content">
                   <span className="category-tile-label">{c.name === 'Culture Space' ? 'General / Mix' : 'Culture / Language'}</span>
@@ -144,14 +144,14 @@ export default function Home() {
           </div>
           <div className="era-tiles-grid">
             {[
-              { value: 'Traditional / Heritage', title: 'Traditional / Heritage', desc: 'Timeless cultural pieces, beadwork, traditional dress and heritage craft.', img: 'https://images.pexels.com/photos/37692124/pexels-photo-37692124.jpeg?auto=compress&cs=tinysrgb&w=900' },
+              { value: 'Traditional / Heritage', title: 'Traditional / Heritage', desc: 'Timeless cultural pieces, beadwork, traditional dress and heritage craft.', img: '/images/sa-basotho-blanket.jpg' },
               { value: '1950s', title: '1950s', desc: 'Sophiatown, Drum era, jazz and sharp street style.', img: '/images/sa-music-heritage.jpg' },
               { value: '1960s', title: '1960s', desc: 'Soul, jazz, exile sounds and liberation spirit.', img: '/images/sa-music-heritage.jpg' },
-              { value: '1970s', title: '1970s', desc: 'Township soul, resistance, youth power and heritage pride.', img: 'https://images.pexels.com/photos/11313729/pexels-photo-11313729.jpeg?auto=compress&cs=tinysrgb&w=900' },
+              { value: '1970s', title: '1970s', desc: 'Township soul, resistance, youth power and heritage pride.', img: '/images/sa-music-heritage.jpg' },
               { value: '1980s', title: '1980s', desc: 'Pantsula, township pop, kasi style and dance culture.', img: '/images/sa-street-style.jpg' },
               { value: '1990s', title: '1990s', desc: 'Freedom era, kwaito, Bafana ’96 and Madiba pride.', img: '/images/sa-football-supporters.jpg' },
               { value: '2000s', title: '2000s', desc: 'Y2K Mzansi, kasi flavour, dance and street culture.', img: '/images/sa-street-style.jpg' },
-              { value: '2010s-Now', title: '2010s–Now', desc: 'Modern Mzansi: amapiano, streetwear and new heritage drops.', img: '/images/sa-street-style.jpg' },
+              { value: '2010s-Now', title: '2010s–Now', desc: 'Modern Mzansi: amapiano, streetwear and new heritage drops.', img: '/images/hero-culture-space.jpg' },
             ].map((era) => (
               <Link key={era.value} to={`/shop?era=${encodeURIComponent(era.value)}`} className="category-tile era-tile">
                 <img src={era.img} alt={era.title} loading="lazy" />
@@ -180,7 +180,7 @@ export default function Home() {
           </div>
           <div className="category-grid">
             <Link to="/shop?category=Clothing" className="category-tile">
-              <img src="https://images.pexels.com/photos/38153869/pexels-photo-38153869.jpeg?auto=compress&cs=tinysrgb&w=900" alt="South African woman wearing vibrant traditional attire" loading="lazy" />
+              <img src="/images/sa-street-style.jpg" alt="South African street-style fashion in the city" loading="lazy" />
               <div className="category-tile-overlay" />
               <div className="category-tile-content">
                 <span className="category-tile-label">Old to Now</span>
@@ -189,7 +189,7 @@ export default function Home() {
               </div>
             </Link>
             <Link to="/shop?category=Beadwork" className="category-tile">
-              <img src="https://images.pexels.com/photos/37692124/pexels-photo-37692124.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Colorful traditional South African beaded patterns close up" loading="lazy" />
+              <img src="/images/sa-beadwork-jewelry.jpg" alt="South African beadwork jewellery photographed in detail" loading="lazy" />
               <div className="category-tile-overlay" />
               <div className="category-tile-content">
                 <span className="category-tile-label">Handcrafted</span>
@@ -207,7 +207,7 @@ export default function Home() {
               </div>
             </Link>
             <Link to="/shop?category=Paintings+%26+Prints" className="category-tile">
-              <img src="https://images.pexels.com/photos/34415021/pexels-photo-34415021.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Blyde River Canyon landscape in South Africa" loading="lazy" />
+              <img src="/images/sa-landscape-heritage.jpg" alt="Layered South African mountains in soft morning light" loading="lazy" />
               <div className="category-tile-overlay" />
               <div className="category-tile-content">
                 <span className="category-tile-label">Art</span>

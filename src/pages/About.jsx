@@ -8,8 +8,8 @@ export default function About() {
       <section className="about-hero">
         <div className="about-hero-bg">
           <img
-            src="https://images.pexels.com/photos/7825649/pexels-photo-7825649.jpeg?auto=compress&cs=tinysrgb&w=1800"
-            alt="South African traditional dancers celebrating culture"
+            src="/images/hero-culture-space.jpg"
+            alt="Contemporary South African streetwear beside a geometric city mural"
           />
           <div className="about-hero-overlay" />
         </div>
@@ -29,8 +29,8 @@ export default function About() {
           <div className="about-split">
             <div className="about-split-media">
               <img
-                src="https://images.pexels.com/photos/39710444/pexels-photo-39710444.jpeg?auto=compress&cs=tinysrgb&w=1200"
-                alt="South African woman in traditional Xhosa attire representing heritage and culture"
+                src="/images/sa-craft-maker.jpg"
+                alt="Hands arranging glass beads in a craft workshop"
                 loading="lazy"
               />
             </div>
@@ -67,8 +67,8 @@ export default function About() {
             </div>
             <div className="about-split-media">
               <img
-                src="https://images.pexels.com/photos/30092665/pexels-photo-30092665.jpeg?auto=compress&cs=tinysrgb&w=1200"
-                alt="Portrait of a woman in traditional attire in South Africa"
+                src="/images/sa-beadwork-jewelry.jpg"
+                alt="Handmade beadwork jewellery in a close editorial view"
                 loading="lazy"
               />
             </div>
@@ -122,8 +122,8 @@ export default function About() {
           </div>
           <div className="tv-banner-media">
             <img
-              src="https://images.pexels.com/photos/13408575/pexels-photo-13408575.jpeg?auto=compress&cs=tinysrgb&w=1400"
-              alt="Johannesburg street scene with red clay pots and urban architecture"
+              src="/images/sa-music-heritage.jpg"
+              alt="A South African music performance and its instruments"
               loading="lazy"
             />
             <div className="tv-play" aria-hidden="true">
@@ -139,8 +139,8 @@ export default function About() {
           <div className="about-split">
             <div className="about-split-media">
               <img
-                src="https://images.pexels.com/photos/38153686/pexels-photo-38153686.jpeg?auto=compress&cs=tinysrgb&w=1200"
-                alt="South African woman in traditional attire with colourful beads"
+                src="/images/sa-language-cards.jpg"
+                alt="Language learning cards featuring South African greetings"
                 loading="lazy"
               />
             </div>

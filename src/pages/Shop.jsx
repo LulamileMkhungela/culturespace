@@ -1,261 +1,764 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard.jsx';
-import { PRODUCTS, CATEGORIES, CULTURES, CULTURE_LABELS, ERAS, ERA_LABELS, AUDIENCES, AUDIENCE_LABELS } from '../data/products.js';
+import {
+  PRODUCTS,
+  BRANDS,
+  CATEGORIES,
+  CULTURES,
+  CULTURE_LABELS,
+  ERA_LABELS,
+  AUDIENCES,
+  AUDIENCE_FILTER_LABELS,
+  getAudienceCategory,
+} from '../data/products.js';
+import {
+  CATEGORY_GROUPS,
+  DEFAULT_SHOP_YEAR,
+  SHOP_YEAR_OPTIONS,
+  getCategoryGroupForCategory,
+  getProductCategoryGroup,
+  SPORT_LEAGUES,
+  SPORT_TEAMS,
+  SPORT_TYPES,
+  getProductSportType,
+  getProductLeagues,
+  getProductTeams,
+  matchesProductFilters,
+} from '../data/catalog-facets.js';
+import { SPORT_SEASON_COMPETITIONS, getSportSeasonCompetitions } from '../data/sport-seasons.js';
 import { CULTURE_NOTES, ERA_NOTES } from '../data/cultureNotes.js';
+import {
+  CULTURAL_TIMELINE_OPTIONS,
+  CULTURE_SPACE_SUBCATEGORIES,
+  getCultureSpaceSubcategory,
+  getCulturalTimelineOption,
+} from '../data/culture-space-subcategories.js';
 
-const SORTS = [
-  { value: 'featured', label: 'Featured' },
-  { value: 'newest', label: 'Newest' },
-  { value: 'price-asc', label: 'Price: Low to High' },
-  { value: 'price-desc', label: 'Price: High to Low' },
-  { value: 'name', label: 'Name' },
-];
+const SPORT_LABELS = { Football: 'Football / Soccer' };
+const isYearSelection = (value) => SHOP_YEAR_OPTIONS.includes(value)
+  || CULTURAL_TIMELINE_OPTIONS.some((option) => option.value === value);
+const timeSelectionLabel = (value) => getCulturalTimelineOption(value)?.label || value;
+
+function getSearchCategorySuggestions(query) {
+  const term = String(query || '').trim().toLocaleLowerCase();
+  if (!term) return [];
+  const matches = (values) => values.some((value) => String(value || '').toLocaleLowerCase().includes(term));
+  const suggestions = [
+    ...CULTURE_SPACE_SUBCATEGORIES.map((subcategory) => ({
+      key: `culture-subcategory:${subcategory.id}`,
+      type: 'Culture Space subcategory',
+      label: subcategory.label,
+      terms: [subcategory.label, ...subcategory.aliases, ...subcategory.tags],
+      kind: 'cultureSubcategory',
+      value: subcategory.id,
+    })),
+    ...CULTURE_SPACE_SUBCATEGORIES.flatMap((subcategory) => subcategory.timeline.map((period) => ({
+      key: `culture-period:${period.value}`,
+      type: 'Cultural period',
+      label: period.label,
+      terms: [period.label, subcategory.label, ...subcategory.aliases],
+      kind: 'culturePeriod',
+      value: period.value,
+    }))),
+    ...CULTURES.filter((culture) => culture !== 'All').map((culture) => ({
+      key: `culture:${culture}`,
+      type: 'Culture / language',
+      label: CULTURE_LABELS[culture] || culture,
+      terms: [culture, CULTURE_LABELS[culture] || culture],
+      kind: 'culture',
+      value: culture,
+    })),
+    ...CATEGORY_GROUPS.map((group) => ({
+      key: `category-group:${group.id}`,
+      type: 'Product group',
+      label: group.label,
+      terms: [group.label],
+      kind: 'categoryGroup',
+      value: group.id,
+    })),
+    ...CATEGORIES.filter((category) => category !== 'All').map((category) => ({
+      key: `category:${category}`,
+      type: 'Product category',
+      label: category,
+      terms: [category],
+      kind: 'category',
+      value: category,
+    })),
+  ];
+  return suggestions.filter((suggestion) => matches(suggestion.terms)).slice(0, 6);
+}
 
 function readMulti(params, key) {
-  const values = params.getAll(key).filter((v) => v && v !== 'All');
+  const values = params.getAll(key).filter((value) => value && value !== 'All');
   if (values.length === 1 && values[0].includes(',')) {
-    return values[0].split(',').map((v) => v.trim()).filter((v) => v && v !== 'All');
+    return values[0].split(',').map((value) => value.trim()).filter((value) => value && value !== 'All');
   }
   return values;
+}
+
+function countFor(counts, facet, key) {
+  return counts[facet]?.[key] || 0;
+}
+
+function facetCountLabel(counts, currentFacet, key) {
+  return String(countFor(counts, currentFacet, key));
 }
 
 export default function Shop() {
   const [params, setParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [searchInput, setSearchInput] = useState(params.get('q') || '');
   const resultsRef = useRef(null);
+
+  const requestedCulture = params.get('culture') || 'All';
+  const category = params.get('category') || 'All';
+  const categoryGroup = params.get('categoryGroup') || getCategoryGroupForCategory(category) || 'All';
+  const brand = params.get('brand') || 'All';
+  // Calendar year and historical period are a single, mutually exclusive time choice.
+  // Numeric years browse matching cultural eras; All years is explicit.
+  const requestedYear = params.get('year');
+  const selectedYear = params.has('year')
+    ? requestedYear === 'All'
+      ? 'All'
+      : isYearSelection(requestedYear) ? requestedYear : DEFAULT_SHOP_YEAR
+    : params.has('era') ? 'All' : DEFAULT_SHOP_YEAR;
+  const selectedEra = selectedYear === 'All' ? readMulti(params, 'era').slice(-1)[0] || 'All' : 'All';
+  const selectedTimeline = getCulturalTimelineOption(selectedYear);
+  const culture = requestedCulture === 'All' && selectedTimeline ? 'Culture Space' : requestedCulture;
+  const selectedCultureSubcategory = params.get('cultureSubcategory') || selectedTimeline?.subcategoryId || 'All';
+  const selectedCultureSubcategoryInfo = getCultureSpaceSubcategory(selectedCultureSubcategory);
+  const selectedTimelineSubcategory = selectedTimeline
+    ? getCultureSpaceSubcategory(selectedTimeline.subcategoryId)
+    : null;
+  const selectedTimeLabel = selectedYear === 'All' ? 'All years' : timeSelectionLabel(selectedYear);
+  const selectedTimeIsExactYear = SHOP_YEAR_OPTIONS.includes(selectedYear);
+  const selectedSport = params.get('sport') || 'All';
+  const selectedLeague = params.get('league') || 'All';
+  const selectedTeam = params.get('team') || 'All';
+  const selectedAudience = readMulti(params, 'audience').slice(-1)[0] || 'All';
+  const q = params.get('q') || '';
+  const view = params.get('view') || 'all';
+  const archiveListingView = view === 'archive' || brand !== 'All';
+  const min = archiveListingView ? '' : params.get('min') || '';
+  const max = archiveListingView ? '' : params.get('max') || '';
+
+  const productFilters = useMemo(() => ({
+    q,
+    culture,
+    cultureSubcategory: selectedCultureSubcategory,
+    categoryGroup,
+    category,
+    brand,
+    era: selectedEra,
+    year: selectedYear,
+    audience: selectedAudience,
+    view,
+    min,
+    max,
+    sportType: selectedSport,
+    league: selectedLeague,
+    team: selectedTeam,
+  }), [q, culture, selectedCultureSubcategory, categoryGroup, category, brand, selectedEra, selectedYear, selectedAudience, view, min, max, selectedSport, selectedLeague, selectedTeam]);
+
+  useEffect(() => { setSearchInput(q); }, [q]);
+  useEffect(() => {
+    const requestedYear = params.get('year');
+    if (params.has('year') && requestedYear !== 'All' && !isYearSelection(requestedYear)) {
+      const next = new URLSearchParams(params);
+      next.set('year', DEFAULT_SHOP_YEAR);
+      next.delete('era');
+      setParams(next, { replace: true });
+      return;
+    }
+    if (selectedYear === 'All' || !params.has('era')) return;
+    const next = new URLSearchParams(params);
+    next.delete('era');
+    setParams(next, { replace: true });
+  }, [params, selectedYear, setParams]);
 
   const scrollToResults = ({ closeMobile = true } = {}) => {
     if (closeMobile) setMobileFiltersOpen(false);
     window.requestAnimationFrame(() => {
-      const el = resultsRef.current;
-      if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY - 110;
-      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
+      const element = resultsRef.current;
+      if (!element) return;
+      const top = element.getBoundingClientRect().top + window.scrollY - 110;
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: Math.max(0, top), behavior: reducedMotion ? 'auto' : 'smooth' });
     });
   };
 
-  const culture = params.get('culture') || 'All';
-  const category = params.get('category') || 'All'; // sub-category (single select, guided step after culture)
-  const selectedEras = readMulti(params, 'era');
-  const selectedAudiences = readMulti(params, 'audience');
-  const q = params.get('q') || '';
-  const sort = params.get('sort') || 'featured';
-  const min = params.get('min') || '';
-  const max = params.get('max') || '';
-  const view = params.get('view') || 'all';
-
-  const [searchInput, setSearchInput] = useState(q);
-  useEffect(() => { setSearchInput(q); }, [q]);
-
-  const setParam = (key, value, defaultValue = '') => {
+  const setTimeFacet = (key, value = 'All') => {
     const next = new URLSearchParams(params);
-    if (!value || value === defaultValue) next.delete(key);
-    else next.set(key, value);
-    // When culture changes, reset sub-category so the user picks a type that fits the selected culture.
-    if (key === 'culture' && (value || 'All') !== culture) {
+    next.delete('year');
+    next.delete('era');
+    if (value && value !== 'All') next.set(key, value);
+    else next.set('year', 'All');
+
+    const timeline = key === 'year' ? getCulturalTimelineOption(value) : null;
+    if (timeline) {
+      next.set('culture', 'Culture Space');
+      next.set('cultureSubcategory', timeline.subcategoryId);
+      next.delete('categoryGroup');
       next.delete('category');
     }
     setParams(next);
     scrollToResults();
   };
 
-  const toggleMulti = (key, value, orderedList) => {
+  const setCategoryGroup = (groupId = 'All') => {
     const next = new URLSearchParams(params);
-    if (value === 'All') {
-      next.delete(key);
+    next.delete('category');
+    next.delete('categoryGroup');
+    if (groupId && groupId !== 'All') next.set('categoryGroup', groupId);
+    setParams(next);
+    scrollToResults();
+  };
+
+  const setParam = (key, value, defaultValue = '') => {
+    if (key === 'year' || key === 'era') {
+      setTimeFacet(key, value || 'All');
+      return;
+    }
+    if (key === 'categoryGroup') {
+      setCategoryGroup(value || 'All');
+      return;
+    }
+    if (key === 'cultureSubcategory') {
+      const next = new URLSearchParams(params);
+      if (!value || value === 'All') next.delete('cultureSubcategory');
+      else {
+        next.set('culture', 'Culture Space');
+        next.set('cultureSubcategory', value);
+        next.delete('categoryGroup');
+        next.delete('category');
+      }
       setParams(next);
       scrollToResults();
       return;
     }
-    const current = readMulti(next, key);
-    const set = new Set(current);
-    if (set.has(value)) set.delete(value);
-    else set.add(value);
-    next.delete(key);
-    const ordered = (orderedList || Array.from(set)).filter((v) => set.has(v));
-    // If orderedList wasn't provided, preserve insertion-ish order by filtering from set
-    const finalList = orderedList ? ordered : Array.from(set);
-    for (const v of finalList) next.append(key, v);
+    const next = new URLSearchParams(params);
+    if (!value || value === defaultValue) next.delete(key);
+    else next.set(key, value);
+
+    // A culture switch restarts category browsing, while retaining the apparel focus of Men/Women/Kids.
+    if (key === 'culture' && (value || 'All') !== culture) {
+      next.delete('cultureSubcategory');
+      next.delete('category');
+      next.delete('categoryGroup');
+      const audienceCategory = getAudienceCategory('All', readMulti(next, 'audience'));
+      if (audienceCategory !== 'All') {
+        next.set('category', audienceCategory);
+        const group = getCategoryGroupForCategory(audienceCategory);
+        if (group) next.set('categoryGroup', group);
+      }
+    }
+    if (key === 'category' && value && value !== 'All') {
+      const group = getCategoryGroupForCategory(value);
+      if (group) next.set('categoryGroup', group);
+    }
+    if (key === 'view' && value !== 'sport') {
+      next.delete('sport');
+      next.delete('league');
+      next.delete('team');
+    }
+    if ((key === 'brand' && value && value !== 'All') || (key === 'view' && value === 'archive')) {
+      next.delete('min');
+      next.delete('max');
+    }
+
     setParams(next);
-    // Keep mobile drawer open for multi-select so users can pick several.
+    scrollToResults();
+  };
+
+  const setAudience = (audience) => {
+    const next = new URLSearchParams(params);
+    next.delete('audience');
+    if (audience !== 'All') next.set('audience', audience);
+
+    const audienceCategory = categoryGroup !== 'All' && category === 'All'
+      ? 'All'
+      : getAudienceCategory(category, audience === 'All' ? [] : [audience]);
+    if (audienceCategory !== category) {
+      if (audienceCategory === 'All') {
+        next.delete('category');
+        next.delete('categoryGroup');
+      } else {
+        next.set('category', audienceCategory);
+        const group = getCategoryGroupForCategory(audienceCategory);
+        if (group) next.set('categoryGroup', group);
+      }
+    }
+
+    setParams(next);
     scrollToResults({ closeMobile: false });
   };
 
+  const setSportFacet = (key, value) => {
+    const next = new URLSearchParams(params);
+    if (!value || value === 'All') next.delete(key);
+    else next.set(key, value);
+    if (key === 'sport') {
+      next.delete('league');
+      next.delete('team');
+      next.set('view', 'sport');
+    } else if (key === 'league') {
+      next.delete('team');
+      next.set('view', 'sport');
+    } else if (key === 'team' && value && value !== 'All') {
+      // Team merchandise may have an explicit team link but no league tag.
+      // Selecting a team therefore replaces the optional league/roster filter.
+      next.delete('league');
+    }
+    setParams(next);
+    scrollToResults({ closeMobile: false });
+  };
+
+  const applySearchCategory = (suggestion) => {
+    const next = new URLSearchParams(params);
+    next.delete('q');
+
+    if (suggestion.kind === 'cultureSubcategory') {
+      next.set('culture', 'Culture Space');
+      next.set('cultureSubcategory', suggestion.value);
+      next.delete('categoryGroup');
+      next.delete('category');
+    } else if (suggestion.kind === 'culturePeriod') {
+      const timeline = getCulturalTimelineOption(suggestion.value);
+      next.set('year', suggestion.value);
+      next.delete('era');
+      if (timeline) {
+        next.set('culture', 'Culture Space');
+        next.set('cultureSubcategory', timeline.subcategoryId);
+        next.delete('categoryGroup');
+        next.delete('category');
+      }
+    } else if (suggestion.kind === 'culture') {
+      next.set('culture', suggestion.value);
+      next.delete('cultureSubcategory');
+      next.delete('categoryGroup');
+      next.delete('category');
+      const audienceCategory = getAudienceCategory('All', readMulti(next, 'audience'));
+      if (audienceCategory !== 'All') {
+        next.set('category', audienceCategory);
+        const group = getCategoryGroupForCategory(audienceCategory);
+        if (group) next.set('categoryGroup', group);
+      }
+    } else if (suggestion.kind === 'categoryGroup') {
+      next.set('categoryGroup', suggestion.value);
+      next.delete('category');
+      next.delete('cultureSubcategory');
+    } else if (suggestion.kind === 'category') {
+      next.set('category', suggestion.value);
+      next.delete('cultureSubcategory');
+      const group = getCategoryGroupForCategory(suggestion.value);
+      if (group) next.set('categoryGroup', group);
+    }
+
+    setSearchInput('');
+    setParams(next);
+    scrollToResults();
+  };
+
   const clearAll = () => {
+    setSearchInput('');
     setParams({});
     scrollToResults();
   };
 
   const safeProducts = useMemo(() => PRODUCTS.filter(Boolean), []);
+  // Season membership is reference-only. Sport results still require explicit
+  // product-year and sport/team/competition metadata.
+  const seasonCompetitions = useMemo(
+    () => getSportSeasonCompetitions(selectedSport, selectedTimeIsExactYear ? selectedYear : 'All'),
+    [selectedSport, selectedYear, selectedTimeIsExactYear],
+  );
+  const selectedSeasonCompetition = seasonCompetitions.find((entry) => entry.competition === selectedLeague) || null;
 
+  // Facet counts use the same strict intersection predicate as the result list.
+  // Each facet's own selection is skipped while counting its alternatives.
   const counts = useMemo(() => {
-    const byCat = {};
-    const byCulture = {};
-    const byEra = {};
-    const byAudience = {};
-    for (const c of CATEGORIES) byCat[c] = 0;
-    for (const c of CULTURES) byCulture[c] = 0;
-    for (const e of ERAS) byEra[e] = 0;
-    for (const a of AUDIENCES) byAudience[a] = 0;
+    const byCat = Object.fromEntries(CATEGORIES.map((value) => [value, 0]));
+    const byCatAcrossTime = Object.fromEntries(CATEGORIES.map((value) => [value, 0]));
+    const byCategoryGroup = { All: 0, ...Object.fromEntries(CATEGORY_GROUPS.map((group) => [group.id, 0])) };
+    const byCategoryGroupAcrossTime = { All: 0, ...Object.fromEntries(CATEGORY_GROUPS.map((group) => [group.id, 0])) };
+    const byCulture = Object.fromEntries(CULTURES.map((value) => [value, 0]));
+    const byCultureAcrossTime = Object.fromEntries(CULTURES.map((value) => [value, 0]));
+    const byAudience = Object.fromEntries(AUDIENCES.map((value) => [value, 0]));
+    const byAudienceAcrossTime = Object.fromEntries(AUDIENCES.map((value) => [value, 0]));
+    const bySportType = Object.fromEntries(SPORT_TYPES.map((value) => [value, 0]));
+    const bySportTypeAcrossTime = Object.fromEntries(SPORT_TYPES.map((value) => [value, 0]));
+    const byLeague = Object.fromEntries(SPORT_LEAGUES.map((value) => [value, 0]));
+    const byLeagueAcrossTime = Object.fromEntries(SPORT_LEAGUES.map((value) => [value, 0]));
+    const byTeam = Object.fromEntries(SPORT_TEAMS.map((value) => [value, 0]));
+    const byTeamAcrossTime = Object.fromEntries(SPORT_TEAMS.map((value) => [value, 0]));
+    const byBrand = { All: 0, ...Object.fromEntries(BRANDS.map((value) => [value, 0])) };
+    const byBrandAcrossTime = { All: 0, ...Object.fromEntries(BRANDS.map((value) => [value, 0])) };
 
-    const matchesBase = (p, { skipCulture = false, skipEra = false, skipCategory = false, skipAudience = false } = {}) => {
-      if (q.trim()) {
-        const term = q.trim().toLowerCase();
-        const hay = [p.name, p.description, p.category, p.culture, p.era, p.audience, ...(p.tags || [])].join(' ').toLowerCase();
-        if (!hay.includes(term)) return false;
+    const sportFilters = { ...productFilters, view: 'sport' };
+    // Team choices and merchandise counts are independent of optional league/roster references.
+    const hierarchyFilters = { view: 'sport', sportType: selectedSport };
+    for (const product of safeProducts) {
+      if (matchesProductFilters(product, productFilters, ['categoryGroup', 'category'])) {
+        byCategoryGroup.All += 1;
+        const group = getProductCategoryGroup(product);
+        if (group && byCategoryGroup[group] !== undefined) byCategoryGroup[group] += 1;
       }
-      if (!skipCategory && category !== 'All' && p.category !== category) return false;
-      if (!skipCulture && culture !== 'All' && p.culture !== culture) return false;
-      if (!skipEra && selectedEras.length > 0 && !selectedEras.includes(p.era)) return false;
-      if (!skipAudience && selectedAudiences.length > 0 && !selectedAudiences.includes(p.audience)) return false;
-      if (view === 'new' && !(p.badge === 'New' || p.badge === 'Just Dropped')) return false;
-      if (view === 'bestsellers' && !((p.badge && /best/i.test(p.badge)) || p.rating >= 4.8)) return false;
-      const minN = parseFloat(min);
-      const maxN = parseFloat(max);
-      if (!Number.isNaN(minN) && min !== '' && p.price < minN) return false;
-      if (!Number.isNaN(maxN) && max !== '' && p.price > maxN) return false;
-      return true;
-    };
+      if (matchesProductFilters(product, productFilters, ['categoryGroup', 'category', 'year', 'era'])) {
+        byCategoryGroupAcrossTime.All += 1;
+        const group = getProductCategoryGroup(product);
+        if (group && byCategoryGroupAcrossTime[group] !== undefined) byCategoryGroupAcrossTime[group] += 1;
+      }
+      if (matchesProductFilters(product, productFilters, ['category'])) {
+        byCat.All += 1;
+        if (byCat[product.category] !== undefined) byCat[product.category] += 1;
+      }
+      if (matchesProductFilters(product, productFilters, ['category', 'year', 'era'])) {
+        byCatAcrossTime.All += 1;
+        if (byCatAcrossTime[product.category] !== undefined) byCatAcrossTime[product.category] += 1;
+      }
+      if (matchesProductFilters(product, productFilters, ['culture'])) {
+        byCulture.All += 1;
+        if (byCulture[product.culture] !== undefined) byCulture[product.culture] += 1;
+      }
+      if (matchesProductFilters(product, productFilters, ['culture', 'year', 'era'])) {
+        byCultureAcrossTime.All += 1;
+        if (byCultureAcrossTime[product.culture] !== undefined) byCultureAcrossTime[product.culture] += 1;
+      }
+      if (matchesProductFilters(product, productFilters, ['audience'])) {
+        byAudience.All += 1;
+        for (const audience of AUDIENCES.filter((value) => value !== 'All')) {
+          if (matchesProductFilters(product, { ...productFilters, audience })) byAudience[audience] += 1;
+        }
+      }
+      if (matchesProductFilters(product, productFilters, ['audience', 'year', 'era'])) {
+        byAudienceAcrossTime.All += 1;
+        for (const audience of AUDIENCES.filter((value) => value !== 'All')) {
+          if (matchesProductFilters(product, { ...productFilters, audience }, ['year', 'era'])) byAudienceAcrossTime[audience] += 1;
+        }
+      }
+      if (matchesProductFilters(product, productFilters, ['brand']) && product.brand) {
+        byBrand.All += 1;
+        if (byBrand[product.brand] !== undefined) byBrand[product.brand] += 1;
+      }
+      if (matchesProductFilters(product, productFilters, ['brand', 'year', 'era']) && product.brand) {
+        byBrandAcrossTime.All += 1;
+        if (byBrandAcrossTime[product.brand] !== undefined) byBrandAcrossTime[product.brand] += 1;
+      }
 
-    for (const p of safeProducts) {
-      if (matchesBase(p, { skipCategory: true })) {
-        byCat['All'] = (byCat['All'] || 0) + 1;
-        byCat[p.category] = (byCat[p.category] || 0) + 1;
+      if (matchesProductFilters(product, sportFilters, ['sportType', 'league', 'team'])) {
+        bySportType.All += 1;
+        const sportType = getProductSportType(product);
+        if (sportType && bySportType[sportType] !== undefined) bySportType[sportType] += 1;
       }
-      if (matchesBase(p, { skipCulture: true })) {
-        byCulture['All'] = (byCulture['All'] || 0) + 1;
-        byCulture[p.culture] = (byCulture[p.culture] || 0) + 1;
+      if (matchesProductFilters(product, sportFilters, ['sportType', 'league', 'team', 'year', 'era'])) {
+        bySportTypeAcrossTime.All += 1;
+        const sportType = getProductSportType(product);
+        if (sportType && bySportTypeAcrossTime[sportType] !== undefined) bySportTypeAcrossTime[sportType] += 1;
       }
-      if (matchesBase(p, { skipEra: true })) {
-        byEra['All'] = (byEra['All'] || 0) + 1;
-        if (p.era) byEra[p.era] = (byEra[p.era] || 0) + 1;
+      if (matchesProductFilters(product, sportFilters, ['league', 'team'])) {
+        const leagues = getProductLeagues(product);
+        if (leagues.length > 0) byLeague.All += 1;
+        for (const league of leagues) {
+          if (byLeague[league] !== undefined) byLeague[league] += 1;
+        }
       }
-      if (matchesBase(p, { skipAudience: true })) {
-        byAudience['All'] = (byAudience['All'] || 0) + 1;
-        if (p.audience) byAudience[p.audience] = (byAudience[p.audience] || 0) + 1;
+      if (matchesProductFilters(product, sportFilters, ['league', 'team'])) {
+        const teams = getProductTeams(product);
+        if (teams.length > 0) byTeam.All += 1;
+        for (const team of teams) {
+          if (byTeam[team] !== undefined) byTeam[team] += 1;
+        }
+      }
+      if (matchesProductFilters(product, hierarchyFilters, ['league', 'team', 'era', 'year'])) {
+        const leagues = getProductLeagues(product);
+        if (leagues.length > 0) byLeagueAcrossTime.All += 1;
+        for (const league of leagues) {
+          if (byLeagueAcrossTime[league] !== undefined) byLeagueAcrossTime[league] += 1;
+        }
+      }
+      if (matchesProductFilters(product, hierarchyFilters, ['team', 'era', 'year'])) {
+        const teams = getProductTeams(product);
+        if (teams.length > 0) byTeamAcrossTime.All += 1;
+        for (const team of teams) {
+          if (byTeamAcrossTime[team] !== undefined) byTeamAcrossTime[team] += 1;
+        }
       }
     }
-    return { byCat, byCulture, byEra, byAudience };
-  }, [safeProducts, q, category, culture, selectedEras, selectedAudiences, min, max, view]);
+
+    return {
+      byCat,
+      byCatAcrossTime,
+      byCategoryGroup,
+      byCategoryGroupAcrossTime,
+      byCulture,
+      byCultureAcrossTime,
+      byAudience,
+      byAudienceAcrossTime,
+      bySportType,
+      bySportTypeAcrossTime,
+      byLeague,
+      byLeagueAcrossTime,
+      byTeam,
+      byTeamAcrossTime,
+      byBrand,
+      byBrandAcrossTime,
+    };
+  }, [safeProducts, productFilters]);
 
   const filtered = useMemo(() => {
-    let list = [...safeProducts];
+    const products = safeProducts.filter((product) => matchesProductFilters(product, productFilters));
+    products.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || a.name.localeCompare(b.name));
+    return products;
+  }, [safeProducts, productFilters]);
 
-    if (q.trim()) {
-      const term = q.trim().toLowerCase();
-      list = list.filter((p) => {
-        const hay = [p.name, p.description, p.category, p.culture, p.era, p.audience, ...(p.tags || [])].join(' ').toLowerCase();
-        return hay.includes(term);
-      });
-    }
-    if (culture !== 'All') list = list.filter((p) => p.culture === culture);
-    if (category !== 'All') list = list.filter((p) => p.category === category);
-    if (selectedEras.length > 0) list = list.filter((p) => selectedEras.includes(p.era));
-    if (selectedAudiences.length > 0) list = list.filter((p) => selectedAudiences.includes(p.audience));
-    if (view === 'new') list = list.filter((p) => p.badge === 'New' || p.badge === 'Just Dropped');
-    if (view === 'bestsellers') list = list.filter((p) => (p.badge && /best/i.test(p.badge)) || p.rating >= 4.8);
-    const minN = parseFloat(min);
-    const maxN = parseFloat(max);
-    if (!Number.isNaN(minN) && min !== '') list = list.filter((p) => p.price >= minN);
-    if (!Number.isNaN(maxN) && max !== '') list = list.filter((p) => p.price <= maxN);
+  const cultureSubcategoryCounts = useMemo(() => {
+    const filtersWithoutCultureSubcategory = { ...productFilters, cultureSubcategory: 'All' };
+    return Object.fromEntries(CULTURE_SPACE_SUBCATEGORIES.map((subcategory) => [
+      subcategory.id,
+      safeProducts.filter((product) => matchesProductFilters(product, {
+        ...filtersWithoutCultureSubcategory,
+        cultureSubcategory: subcategory.id,
+      })).length,
+    ]));
+  }, [safeProducts, productFilters]);
 
-    switch (sort) {
-      case 'newest':
-        list.sort((a, b) => (b.badge === 'New' ? 1 : 0) - (a.badge === 'New' ? 1 : 0) || (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
-        break;
-      case 'price-asc':
-        list.sort((a, b) => a.price - b.price);
-        break;
-      case 'price-desc':
-        list.sort((a, b) => b.price - a.price);
-        break;
-      case 'name':
-        list.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      case 'featured':
-      default:
-        list.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || b.rating - a.rating);
-        break;
-    }
-    return list;
-  }, [safeProducts, q, category, culture, selectedEras, selectedAudiences, min, max, sort, view]);
+  const clothingAudienceCounts = useMemo(() => {
+    const baseFilters = {
+      q,
+      culture,
+      category: 'Clothing',
+      brand: 'All',
+      era: 'All',
+      year: 'All',
+      audience: 'All',
+      view: 'all',
+      min: '',
+      max: '',
+      sportType: 'All',
+      team: 'All',
+    };
+    return Object.fromEntries(['Men', 'Women', 'Kids'].map((audience) => [
+      audience,
+      safeProducts.filter((product) => matchesProductFilters(product, { ...baseFilters, audience })).length,
+    ]));
+  }, [safeProducts, q, culture]);
+
+  const availableCategoryGroups = useMemo(() => CATEGORY_GROUPS.filter((group) => (
+    countFor(counts, 'byCategoryGroupAcrossTime', group.id) > 0 || categoryGroup === group.id
+  )), [counts, categoryGroup]);
+  const selectedGroup = CATEGORY_GROUPS.find((group) => group.id === categoryGroup);
+  const availableSubcategories = useMemo(() => (selectedGroup?.categories || [])
+    .filter((value) => CATEGORIES.includes(value) && (countFor(counts, 'byCatAcrossTime', value) > 0 || category === value))
+    .map((value) => ({ value, total: countFor(counts, 'byCatAcrossTime', value) })), [selectedGroup, counts, category]);
+  const availableYears = SHOP_YEAR_OPTIONS;
+  const availableSports = useMemo(() => {
+    const choices = new Set([
+      ...SPORT_TYPES.filter((sport) => sport !== 'All'),
+      ...SPORT_SEASON_COMPETITIONS.map((entry) => entry.sport),
+    ]);
+    return ['All', ...[...choices].sort((a, b) => a.localeCompare(b))];
+  }, []);
+  const availableLeagues = useMemo(() => {
+    const catalogueLeagues = SPORT_LEAGUES.filter((league) => (
+      league !== 'All'
+      && (countFor(counts, 'byLeagueAcrossTime', league) > 0 || selectedLeague === league)
+    ));
+    const seasonLeagues = seasonCompetitions.map((entry) => entry.competition);
+    const choices = [...new Set([...seasonLeagues, ...catalogueLeagues, ...(selectedLeague !== 'All' ? [selectedLeague] : [])])];
+    return ['All', ...choices];
+  }, [counts, seasonCompetitions, selectedLeague]);
+  const hasAvailableLeagues = availableLeagues.some((league) => league !== 'All');
+  const availableTeams = useMemo(() => {
+    const catalogueTeams = SPORT_TEAMS.filter((team) => (
+      team !== 'All'
+      && (countFor(counts, 'byTeamAcrossTime', team) > 0 || selectedTeam === team)
+    ));
+    const seasonTeams = selectedLeague === 'All'
+      ? seasonCompetitions.flatMap((entry) => entry.teams)
+      : selectedSeasonCompetition?.teams || [];
+    const choices = new Set([
+      ...seasonTeams,
+      ...catalogueTeams,
+      ...(selectedTeam !== 'All' ? [selectedTeam] : []),
+    ]);
+    return ['All', ...[...choices].sort((a, b) => a.localeCompare(b))];
+  }, [counts, seasonCompetitions, selectedLeague, selectedSeasonCompetition, selectedTeam]);
+  const availableBrands = useMemo(() => BRANDS.filter((value) => (
+    countFor(counts, 'byBrandAcrossTime', value) > 0 || brand === value
+  )), [counts, brand]);
+  const sortedCultures = useMemo(() => [
+    'All',
+    ...CULTURES.filter((value) => value !== 'All').sort((a, b) => {
+      const countDiff = countFor(counts, 'byCultureAcrossTime', b) - countFor(counts, 'byCultureAcrossTime', a);
+      return countDiff || CULTURES.indexOf(a) - CULTURES.indexOf(b);
+    }),
+  ], [counts]);
+  const sortedAudiences = useMemo(() => [
+    'All',
+    ...AUDIENCES.filter((value) => value !== 'All').sort((a, b) => {
+      const countDiff = countFor(counts, 'byAudienceAcrossTime', b) - countFor(counts, 'byAudienceAcrossTime', a);
+      return countDiff || AUDIENCES.indexOf(a) - AUDIENCES.indexOf(b);
+    }),
+  ], [counts]);
+  const categorySuggestions = useMemo(() => getSearchCategorySuggestions(searchInput), [searchInput]);
+
+  const browseBrandArchive = () => {
+    const next = new URLSearchParams(params);
+    for (const key of ['culture', 'categoryGroup', 'category', 'brand', 'audience', 'sport', 'league', 'team', 'min', 'max', 'view']) next.delete(key);
+    next.set('view', 'archive');
+    setParams(next);
+    scrollToResults();
+  };
+
+  const browseClothingFor = (audience) => {
+    const next = new URLSearchParams(params);
+    for (const key of ['view', 'brand', 'sport', 'league', 'team', 'min', 'max']) next.delete(key);
+    next.set('categoryGroup', 'wearables');
+    next.set('category', 'Clothing');
+    next.delete('audience');
+    next.set('audience', audience);
+    setParams(next);
+    scrollToResults();
+  };
 
   const activeFilters = [];
-  if (culture !== 'All') activeFilters.push({ key: 'culture', label: `Culture: ${CULTURE_LABELS[culture] || culture}`, def: 'All' });
-  if (category !== 'All') activeFilters.push({ key: 'category', label: `Type: ${category}`, def: 'All' });
-  for (const e of selectedEras) activeFilters.push({ key: 'era', value: e, label: `Era: ${ERA_LABELS[e] || e}`, def: 'All', multi: true });
-  for (const a of selectedAudiences) activeFilters.push({ key: 'audience', value: a, label: `For: ${AUDIENCE_LABELS[a] || a}`, def: 'All', multi: true });
-  if (q) activeFilters.push({ key: 'q', label: `Search: "${q}"`, def: '' });
-  if (min) activeFilters.push({ key: 'min', label: `Min: R${min}`, def: '' });
-  if (max) activeFilters.push({ key: 'max', label: `Max: R${max}`, def: '' });
-  if (view !== 'all') activeFilters.push({ key: 'view', label: view === 'new' ? 'New arrivals' : 'Best sellers', def: 'all' });
+  if (view !== 'all') {
+    const viewLabels = { new: 'New arrivals', featured: 'Featured picks', bestsellers: 'Best sellers', archive: 'Brand & heritage archive', sport: 'Sport & teams' };
+    activeFilters.push({ key: 'view', value: view, label: viewLabels[view] || 'Collection view', def: 'all' });
+  }
+  if (culture !== 'All') activeFilters.push({ key: 'culture', value: culture, label: `Culture / language: ${CULTURE_LABELS[culture] || culture}`, def: 'All' });
+  if (selectedCultureSubcategoryInfo) activeFilters.push({ key: 'cultureSubcategory', value: selectedCultureSubcategory, label: `Culture Space subcategory: ${selectedCultureSubcategoryInfo.label}`, def: 'All' });
+  if (categoryGroup !== 'All') activeFilters.push({ key: 'categoryGroup', value: categoryGroup, label: `Category: ${selectedGroup?.label || categoryGroup}`, def: 'All' });
+  if (category !== 'All') activeFilters.push({ key: 'category', value: category, label: `Subcategory: ${category}`, def: 'All' });
+  if (selectedSport !== 'All') activeFilters.push({ key: 'sport', value: selectedSport, label: `Sport: ${SPORT_LABELS[selectedSport] || selectedSport}`, def: 'All' });
+  if (selectedLeague !== 'All') activeFilters.push({ key: 'league', value: selectedLeague, label: `League / competition: ${selectedLeague}`, def: 'All' });
+  if (selectedTeam !== 'All') activeFilters.push({ key: 'team', value: selectedTeam, label: `Team: ${selectedTeam}`, def: 'All' });
+  if (selectedYear !== 'All') activeFilters.push({
+    key: 'year',
+    value: selectedYear,
+    label: selectedTimeline ? `Cultural period: ${selectedTimeline.label}` : `Year / era relevance: ${selectedYear}`,
+    def: 'All',
+  });
+  if (selectedEra !== 'All') activeFilters.push({ key: 'era', value: selectedEra, label: `Period: ${ERA_LABELS[selectedEra] || selectedEra}`, def: 'All' });
+  if (selectedAudience !== 'All') activeFilters.push({ key: 'audience', value: selectedAudience, label: `Audience: ${AUDIENCE_FILTER_LABELS[selectedAudience] || selectedAudience}`, def: 'All' });
+  if (brand !== 'All') activeFilters.push({ key: 'brand', value: brand, label: `Brand: ${brand}`, def: 'All' });
+  if (q) activeFilters.push({ key: 'q', value: q, label: `Search: “${q}”`, def: '' });
+  if (min) activeFilters.push({ key: 'min', value: min, label: `Min: R${min}`, def: '' });
+  if (max) activeFilters.push({ key: 'max', value: max, label: `Max: R${max}`, def: '' });
 
-  const onSearchSubmit = (e) => {
-    e.preventDefault();
-    setParam('q', searchInput.trim());
-  };
-
-  const pageTitle =
-    culture !== 'All' ? (CULTURE_LABELS[culture] || culture)
-    : category !== 'All' ? category
-    : selectedEras.length === 1 ? (ERA_LABELS[selectedEras[0]] || selectedEras[0])
-    : view === 'new' ? 'New Arrivals'
-    : view === 'bestsellers' ? 'Best Sellers'
-    : 'Shop All';
-
-  const showGeneralGuide = culture === 'Culture Space';
-  const cultureSelectedNeedsType = culture !== 'All' && category === 'All';
-
-  // Category options sorted so available ones for the current selection come first, 0-count still visible.
-  const sortedCategories = useMemo(() => {
-    return [...CATEGORIES].sort((a, b) => {
-      if (a === 'All') return -1;
-      if (b === 'All') return 1;
-      const ca = counts.byCat[a] || 0;
-      const cb = counts.byCat[b] || 0;
-      if (ca > 0 && cb === 0) return -1;
-      if (ca === 0 && cb > 0) return 1;
-      return CATEGORIES.indexOf(a) - CATEGORIES.indexOf(b);
-    });
-  }, [counts.byCat]);
-
-  const sortedEras = useMemo(() => {
-    return [...ERAS].sort((a, b) => {
-      if (a === 'All') return -1;
-      if (b === 'All') return 1;
-      const ca = counts.byEra[a] || 0;
-      const cb = counts.byEra[b] || 0;
-      if (ca > 0 && cb === 0) return -1;
-      if (ca === 0 && cb > 0) return 1;
-      return ERAS.indexOf(a) - ERAS.indexOf(b);
-    });
-  }, [counts.byEra]);
-
-  const sortedAudiences = useMemo(() => {
-    return [...AUDIENCES].sort((a, b) => {
-      if (a === 'All') return -1;
-      if (b === 'All') return 1;
-      const ca = counts.byAudience[a] || 0;
-      const cb = counts.byAudience[b] || 0;
-      if (ca > 0 && cb === 0) return -1;
-      if (ca === 0 && cb > 0) return 1;
-      return AUDIENCES.indexOf(a) - AUDIENCES.indexOf(b);
-    });
-  }, [counts.byAudience]);
-
-  const cultureCategoryCards = useMemo(() => {
-    return CATEGORIES.filter((c) => c !== 'All').map((c) => ({ name: c, count: counts.byCat[c] || 0 }));
-  }, [counts.byCat]);
-
-  const removeFilter = (f) => {
-    if (f.multi) {
-      toggleMulti(f.key, f.value, f.key === 'era' ? ERAS : AUDIENCES);
+  const removeFilter = (filter) => {
+    if (filter.key === 'year' || filter.key === 'era') {
+      setTimeFacet('All');
       return;
     }
-    setParam(f.key, f.def);
+    if (filter.key === 'categoryGroup') {
+      setCategoryGroup('All');
+      return;
+    }
+    if (filter.key === 'audience') {
+      setAudience('All');
+      return;
+    }
+    if (filter.key === 'sport' || filter.key === 'league' || filter.key === 'team') {
+      setSportFacet(filter.key, 'All');
+      return;
+    }
+    setParam(filter.key, filter.def, 'All');
   };
+
+  const typeTitle = category !== 'All'
+    ? category
+    : selectedCultureSubcategoryInfo?.label
+      || (categoryGroup !== 'All' ? selectedGroup?.label : null);
+  const timeTitle = selectedYear !== 'All'
+    ? selectedTimeLabel
+    : selectedEra !== 'All' ? (ERA_LABELS[selectedEra] || selectedEra) : null;
+  const pageTitle = view === 'sport'
+    ? `Sport & Teams${selectedSport !== 'All' ? ` · ${SPORT_LABELS[selectedSport] || selectedSport}` : ''}${culture !== 'All' ? ` · ${CULTURE_LABELS[culture] || culture}` : ''}${typeTitle ? ` · ${typeTitle}` : ''}${timeTitle ? ` · ${timeTitle}` : ''}`
+    : brand !== 'All'
+      ? `${brand} Archive${timeTitle ? ` · ${timeTitle}` : ''}`
+      : view === 'archive'
+        ? `Brand & Heritage Archive${timeTitle ? ` · ${timeTitle}` : ''}`
+        : [culture !== 'All' ? (CULTURE_LABELS[culture] || culture) : null, typeTitle, timeTitle].filter(Boolean).join(' · ')
+          || (view === 'new' ? 'New Arrivals' : view === 'featured' ? 'Featured Pieces' : view === 'bestsellers' ? 'Best Sellers' : 'Shop All');
+
+  const categoryFilter = (
+    <>
+      <ul className="filter-list">
+        <li>
+          <button
+            className={`filter-option ${categoryGroup === 'All' ? 'active' : ''}`}
+            onClick={() => setCategoryGroup('All')}
+            aria-pressed={categoryGroup === 'All'}
+          >
+            <span className="filter-radio" aria-hidden="true" />
+            <span style={{ flex: 1 }}>All categories</span>
+            <span className="filter-count">{facetCountLabel(counts, 'byCategoryGroup', 'All')}</span>
+          </button>
+        </li>
+        {availableCategoryGroups.map((group) => {
+          const total = countFor(counts, 'byCategoryGroupAcrossTime', group.id);
+          const isEmpty = total === 0;
+          const isActive = categoryGroup === group.id;
+          const countLabel = facetCountLabel(counts, 'byCategoryGroup', group.id);
+          return (
+            <li key={group.id}>
+              <button
+                className={`filter-option ${isActive ? 'active' : ''} ${isEmpty ? 'is-empty' : ''}`}
+                onClick={() => setCategoryGroup(group.id)}
+                aria-pressed={isActive}
+                disabled={isEmpty && !isActive}
+                title={`${group.label} (${countLabel} matches)`}
+              >
+                <span className="filter-radio" aria-hidden="true" />
+                <span style={{ flex: 1 }}>{group.label}</span>
+                <span className="filter-count">{countLabel}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {selectedGroup && (
+        <div className="shop-subcategory-block">
+          <div className="shop-facet-group-heading"><span>Subcategories in {selectedGroup.label}</span><span>{facetCountLabel(counts, 'byCat', 'All')} matches</span></div>
+          <ul className="filter-list">
+            <li>
+              <button
+                className={`filter-option ${category === 'All' ? 'active' : ''}`}
+                onClick={() => setParam('category', 'All', 'All')}
+                aria-pressed={category === 'All'}
+              >
+                <span className="filter-radio" aria-hidden="true" />
+                <span style={{ flex: 1 }}>All in {selectedGroup.label}</span>
+                <span className="filter-count">{facetCountLabel(counts, 'byCat', 'All')}</span>
+              </button>
+            </li>
+            {availableSubcategories.map(({ value, total }) => {
+              const isEmpty = total === 0;
+              const isActive = category === value;
+              const countLabel = facetCountLabel(counts, 'byCat', value);
+              return (
+                <li key={value}>
+                  <button
+                    className={`filter-option ${isActive ? 'active' : ''} ${isEmpty ? 'is-empty' : ''}`}
+                    onClick={() => setParam('category', value, 'All')}
+                    aria-pressed={isActive}
+                    disabled={isEmpty && !isActive}
+                    title={`${value} (${countLabel} matches)`}
+                  >
+                    <span className="filter-radio" aria-hidden="true" />
+                    <span style={{ flex: 1 }}>{value}</span>
+                    <span className="filter-count">{countLabel}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </>
+  );
 
   return (
     <>
@@ -266,14 +769,20 @@ export default function Shop() {
             <span className="breadcrumb-sep">/</span>
             <span>Shop</span>
             {culture !== 'All' && <><span className="breadcrumb-sep">/</span><span>{CULTURE_LABELS[culture] || culture}</span></>}
+            {view === 'sport' && <><span className="breadcrumb-sep">/</span><span>Sport &amp; Teams</span></>}
+            {selectedCultureSubcategoryInfo && <><span className="breadcrumb-sep">/</span><span>{selectedCultureSubcategoryInfo.label}</span></>}
+            {categoryGroup !== 'All' && <><span className="breadcrumb-sep">/</span><span>{selectedGroup?.label}</span></>}
             {category !== 'All' && <><span className="breadcrumb-sep">/</span><span>{category}</span></>}
+            {selectedYear !== 'All' && <><span className="breadcrumb-sep">/</span><span>{selectedTimeLabel}</span></>}
           </div>
           <div className="page-hero-inner">
             <div>
               <p className="eyebrow">The Culture Space Shop</p>
               <h1 className="display-lg">{pageTitle}</h1>
               <p className="lead">
-                Shop the easy way: choose a <strong style={{color:'var(--ink)'}}>Culture / Language</strong> first, then pick a <strong style={{color:'var(--ink)'}}>Product type</strong> (Clothing, Beadwork, Art, Footwear, etc.). After that, refine by <strong style={{color:'var(--ink)'}}>Era</strong> and <strong style={{color:'var(--ink)'}}>Who it's for</strong> — you can select more than one.
+                {view === 'sport'
+                  ? 'Browse all explicitly sport-tagged clothing, accessories, equipment and fan goods across product types.'
+                  : 'Filter by culture, product group, sport, league, team or year.'}
               </p>
             </div>
           </div>
@@ -282,39 +791,208 @@ export default function Shop() {
 
       <div className="container">
         <div className="shop-layout">
-          <aside className={`shop-sidebar ${mobileFiltersOpen ? 'open' : ''}`} aria-label="Filters">
-            <div className="filter-block">
-              <div className="filter-title">Search</div>
-              <form onSubmit={onSearchSubmit} style={{ display: 'flex', gap: 8 }}>
-                <input
-                  className="price-input"
-                  type="search"
-                  placeholder="Search products..."
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  aria-label="Search products"
-                />
-                <button type="submit" className="btn btn-primary btn-sm" style={{ padding: '10px 14px' }}>Go</button>
-              </form>
-            </div>
-
-            <div className="filter-block">
-              <div className="filter-title">1. Culture / Language</div>
-              <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 12, lineHeight: 1.7 }}>Start here. Pick a culture/language, or choose Culture Space (General).</p>
+          <aside className={`shop-sidebar ${mobileFiltersOpen ? 'open' : ''}`} aria-label="Shop filters">
+            <div className="filter-block shop-culture-filter-block">
+              <div className="filter-title">Culture / language</div>
+              <p className="shop-filter-help">Choose a culture or language to reveal its product groups.</p>
               <ul className="filter-list">
-                {CULTURES.map((c) => {
-                  const count = counts.byCulture[c] || 0;
-                  const isEmpty = c !== 'All' && count === 0;
+                {sortedCultures.map((value) => {
+                  const countLabel = facetCountLabel(counts, 'byCulture', value);
+                  const isActive = culture === value;
                   return (
-                    <li key={c}>
+                    <li key={value}>
+                      <button className={`filter-option ${isActive ? 'active' : ''}`} onClick={() => setParam('culture', value, 'All')} aria-pressed={isActive} title={`${CULTURE_LABELS[value] || value} (${countLabel} matches)`}>
+                        <span className="filter-radio" aria-hidden="true" />
+                        <span style={{ flex: 1 }}>{CULTURE_LABELS[value] || value}</span>
+                        <span className="filter-count">{countLabel}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {culture === 'Culture Space' && (
+                <div className="shop-subcategory-block shop-culture-subcategory shop-culture-movements" aria-label="Culture Space subcategories">
+                  <div className="shop-facet-group-heading"><span>Culture Space subcategories</span></div>
+                  <p className="shop-filter-help shop-nested-help">Period choices describe cultural history, not product manufacture dates.</p>
+                  <ul className="filter-list">
+                    <li>
                       <button
-                        className={`filter-option ${culture === c ? 'active' : ''} ${isEmpty ? 'is-empty' : ''}`}
-                        onClick={() => setParam('culture', c, 'All')}
-                        style={isEmpty ? { opacity: 0.72 } : undefined}
+                        className={`filter-option ${selectedCultureSubcategory === 'All' ? 'active' : ''}`}
+                        onClick={() => setParam('cultureSubcategory', 'All', 'All')}
+                        aria-pressed={selectedCultureSubcategory === 'All'}
                       >
                         <span className="filter-radio" aria-hidden="true" />
-                        <span style={{ flex: 1 }}>{CULTURE_LABELS[c] || c}</span>
-                        <span className="filter-count" style={isEmpty ? { opacity: 0.75 } : undefined}>{count}</span>
+                        <span style={{ flex: 1 }}>All Culture Space styles</span>
+                      </button>
+                    </li>
+                    {CULTURE_SPACE_SUBCATEGORIES.map((subcategory) => {
+                      const isActive = selectedCultureSubcategory === subcategory.id;
+                      const matchingProducts = cultureSubcategoryCounts[subcategory.id] || 0;
+                      const productCount = `${matchingProducts} ${matchingProducts === 1 ? 'product' : 'products'}`;
+                      return (
+                        <li key={subcategory.id}>
+                          <button
+                            className={`filter-option ${isActive ? 'active' : ''}`}
+                            onClick={() => setParam('cultureSubcategory', subcategory.id, 'All')}
+                            aria-pressed={isActive}
+                            title={`${subcategory.label}: ${productCount} match the current filters`}
+                          >
+                            <span className="filter-radio" aria-hidden="true" />
+                            <span style={{ flex: 1 }}>{subcategory.label}</span>
+                            <span className="filter-count">{productCount}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+              {culture !== 'All' && (
+                <div className="shop-subcategory-block shop-culture-subcategory">
+                  <div className="shop-facet-group-heading">
+                    <span>Product groups for {CULTURE_LABELS[culture] || culture}</span>
+                    <span>{facetCountLabel(counts, 'byCulture', culture)} matches</span>
+                  </div>
+                  <p className="shop-filter-help shop-nested-help">Choose a group, then a subcategory.</p>
+                  <div className="shop-category-options">{categoryFilter}</div>
+                </div>
+              )}
+
+            <div className="shop-subcategory-block shop-culture-subcategory shop-culture-sport">
+              <div className="filter-title">Sport / discipline</div>
+              <p className="shop-filter-help">
+                Choose an individual team directly. League and season-roster references are separate; a team's products appear through explicit catalogue team links, not roster membership.
+              </p>
+              <select className="sort-select shop-filter-select" value={selectedSport} onChange={(event) => setSportFacet('sport', event.target.value)} aria-label="Filter by sport or discipline">
+                {availableSports.map((sport) => {
+                  if (sport === 'All') {
+                    return <option key={sport} value={sport}>All sports ({countFor(counts, 'bySportType', 'All')} catalogue matches)</option>;
+                  }
+                  const seasonCount = selectedTimeIsExactYear ? getSportSeasonCompetitions(sport, selectedYear).length : 0;
+                  const seasonLabel = !selectedTimeIsExactYear
+                    ? 'choose exact year for rosters'
+                    : seasonCount === 1 ? '1 roster reference' : `${seasonCount} roster references`;
+                  return (
+                    <option key={sport} value={sport}>
+                      {SPORT_LABELS[sport] || sport} ({seasonLabel} · {countFor(counts, 'bySportType', sport)} catalogue matches)
+                    </option>
+                  );
+                })}
+              </select>
+              {selectedSport !== 'All' && (
+                <div className="shop-subcategory-block shop-sport-subcategory">
+                  <div className="shop-facet-group-heading">
+                    <span>Competitions for {SPORT_LABELS[selectedSport] || selectedSport}</span>
+                    <span>Optional competition filter</span>
+                  </div>
+                  <p className="shop-filter-help shop-nested-help">
+                    {!selectedTimeIsExactYear
+                      ? 'Choose an exact year in the toolbar to view roster references.'
+                      : seasonCompetitions.length > 0
+                        ? `${seasonCompetitions.length} roster references for ${selectedYear}.`
+                        : `No ${SPORT_LABELS[selectedSport] || selectedSport} roster is listed for ${selectedYear}.`}
+                  </p>
+                  <div className="shop-facet-field">
+                    <label className="shop-facet-field-label" htmlFor="sport-league-select">Competition / league</label>
+                    {hasAvailableLeagues ? (
+                      <select id="sport-league-select" className="sort-select shop-filter-select" value={selectedLeague} onChange={(event) => setSportFacet('league', event.target.value)} aria-label="Filter by competition or league">
+                        <option value="All">All competitions ({availableLeagues.length - 1} listed)</option>
+                        {seasonCompetitions.length > 0 && (
+                          <optgroup label={`Roster references available for ${selectedYear} — reference only`}>
+                            {seasonCompetitions.map((entry) => (
+                              <option key={entry.competition} value={entry.competition}>
+                                {entry.competition} · {entry.season} · {entry.teams.length} teams
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {availableLeagues.filter((league) => league !== 'All' && !seasonCompetitions.some((entry) => entry.competition === league)).length > 0 && (
+                          <optgroup label="Explicit catalogue competition tags">
+                            {availableLeagues.filter((league) => league !== 'All' && !seasonCompetitions.some((entry) => entry.competition === league)).map((league) => (
+                              <option key={league} value={league}>{league}</option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </select>
+                    ) : (
+                      <p className="shop-filter-help shop-facet-empty">
+                        {!selectedTimeIsExactYear
+                          ? 'Choose an exact year in the toolbar to view roster references.'
+                          : `No competitions listed for ${selectedSport} in ${selectedYear}.`}
+                      </p>
+                    )}
+                    {selectedSeasonCompetition && (
+                      <p className="shop-facet-meta">
+                        {selectedSeasonCompetition.season} snapshot · {selectedSeasonCompetition.teams.length} listed teams · {countFor(counts, 'byLeague', selectedLeague)} catalogue matches under the current filters.
+                      </p>
+                    )}
+                  </div>
+                  <div className="shop-facet-field">
+                    <label className="shop-facet-field-label" htmlFor="sport-team-select">Team</label>
+                    {availableTeams.some((team) => team !== 'All') || selectedTeam !== 'All' ? (
+                      <>
+                        <select id="sport-team-select" className="sort-select shop-filter-select" value={selectedTeam} onChange={(event) => setSportFacet('team', event.target.value)} aria-label="Filter by team">
+                          {availableTeams.map((team) => (
+                            <option key={team} value={team}>
+                              {team === 'All'
+                                ? `All teams (${countFor(counts, 'byTeam', 'All')} catalogue matches)`
+                                : `${team} (${countFor(counts, 'byTeam', team)} catalogue matches)`}
+                            </option>
+                          ))}
+                        </select>
+                        {selectedSeasonCompetition && (
+                          <p className="shop-facet-meta">
+                            These {selectedSeasonCompetition.teams.length} names come from the {selectedSeasonCompetition.season} reference roster; roster membership does not assign products to this competition.
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <p className="shop-filter-help shop-facet-empty">No team associations are recorded for this selection.</p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+              {view !== 'sport' && (
+                <div className="shop-subcategory-block shop-culture-subcategory shop-culture-team-tags">
+                  <div className="shop-facet-group-heading"><span>Catalogue team tags</span></div>
+                  <p className="shop-filter-help shop-nested-help">Teams explicitly linked to catalogue products.</p>
+                  <select className="sort-select shop-filter-select" value={selectedTeam} onChange={(event) => setSportFacet('team', event.target.value)} aria-label="Filter by catalogue team tag">
+                    {availableTeams.map((team) => (
+                      <option key={team} value={team}>
+                        {team === 'All'
+                          ? `All team tags (${facetCountLabel(counts, 'byTeam', 'All')} catalogue matches)`
+                          : `${team} (${facetCountLabel(counts, 'byTeam', team)} catalogue matches)`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {culture === 'All' && (
+              <div className="filter-block">
+                <div className="filter-title">Product group / type</div>
+                <p className="shop-filter-help">Choose a group, then an optional subcategory.</p>
+                <div className="shop-category-options">{categoryFilter}</div>
+              </div>
+            )}
+
+            <div className="filter-block">
+              <div className="filter-title">Audience <span className="shop-filter-subtitle">(choose one)</span></div>
+              <p className="shop-filter-help">Choose one. Men, Women and Kids start in Clothing when no group is selected.</p>
+              <ul className="filter-list">
+                {sortedAudiences.map((audience) => {
+                  const total = countFor(counts, 'byAudienceAcrossTime', audience);
+                  const countLabel = facetCountLabel(counts, 'byAudience', audience);
+                  const isActive = selectedAudience === audience;
+                  const isEmpty = audience !== 'All' && total === 0;
+                  return (
+                    <li key={audience}>
+                      <button className={`filter-option ${isActive ? 'active' : ''} ${isEmpty ? 'is-empty' : ''}`} onClick={() => setAudience(audience)} aria-pressed={isActive} disabled={isEmpty && !isActive} title={`${AUDIENCE_FILTER_LABELS[audience] || audience} (${countLabel} matches)`}>
+                        <span className="filter-radio" aria-hidden="true" />
+                        <span style={{ flex: 1 }}>{AUDIENCE_FILTER_LABELS[audience] || audience}</span>
+                        <span className="filter-count">{countLabel}</span>
                       </button>
                     </li>
                   );
@@ -322,373 +1000,219 @@ export default function Shop() {
               </ul>
             </div>
 
-            {culture === 'All' ? (
-              <>
-                <div className="filter-block">
-                  <div className="filter-title">2. Product type (sub-category)</div>
-                  <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 12, lineHeight: 1.7 }}>
-                    Pick a type (Clothing, Footwear, Beadwork, Art, etc.). Tip: choose a culture first for the easiest browsing.
-                  </p>
-                  <ul className="filter-list">
-                    {sortedCategories.map((c) => {
-                      const isAll = c === 'All';
-                      const isActive = category === c;
-                      const count = counts.byCat[c] || 0;
-                      const isEmpty = !isAll && count === 0;
-                      return (
-                        <li key={c}>
-                          <button
-                            className={`filter-option ${isActive ? 'active' : ''} ${isEmpty ? 'is-empty' : ''}`}
-                            onClick={() => setParam('category', c, 'All')}
-                            aria-pressed={isActive}
-                            title={isEmpty ? `${c} has no items for the current selection (0)` : `${c} (${count})`}
-                            style={isEmpty ? { opacity: 0.72 } : undefined}
-                          >
-                            <span className="filter-radio" aria-hidden="true" />
-                            <span style={{ flex: 1 }}>{c === 'All' ? 'All types' : c}</span>
-                            <span className="filter-count" style={isEmpty ? { opacity: 0.75 } : undefined}>{count}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
+            <div className="filter-block">
+              <div className="filter-title">Brand / label</div>
+              <p className="shop-filter-help">Only tagged brands appear.</p>
+              <select className="sort-select shop-filter-select" value={brand} onChange={(event) => setParam('brand', event.target.value, 'All')} aria-label="Filter by brand">
+                <option value="All">All brands ({facetCountLabel(counts, 'byBrand', 'All')})</option>
+                {availableBrands.map((value) => (
+                  <option key={value} value={value}>
+                    {value} ({facetCountLabel(counts, 'byBrand', value)})
+                  </option>
+                ))}
+              </select>
+              {selectedYear !== 'All' && countFor(counts, 'byBrand', 'All') === 0 && <p className="shop-filter-help">No tagged brands match these filters.</p>}
+              {(view === 'archive' || brand !== 'All') && <p className="shop-filter-help shop-archive-note">Archive listings may not have confirmed current prices or stock. Enquire before purchase.</p>}
+            </div>
 
-                <div className="filter-block">
-                  <div className="filter-title">3. Era / Decade <span style={{ fontSize: 11, color: 'var(--ink-muted)', fontWeight: 500 }}>(multi-select)</span></div>
-                  <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 12, lineHeight: 1.7 }}>Select one or more eras.</p>
-                  <ul className="filter-list">
-                    {sortedEras.map((e) => {
-                      const isAll = e === 'All';
-                      const isActive = isAll ? selectedEras.length === 0 : selectedEras.includes(e);
-                      const count = counts.byEra[e] || 0;
-                      const isEmpty = !isAll && count === 0;
-                      return (
-                        <li key={e}>
-                          <button
-                            className={`filter-option ${isActive ? 'active' : ''} ${isEmpty ? 'is-empty' : ''}`}
-                            onClick={() => toggleMulti('era', e, ERAS)}
-                            aria-pressed={isActive}
-                            title={isEmpty ? `${ERA_LABELS[e] || e} has no items for the current selection (0)` : `${ERA_LABELS[e] || e} (${count})`}
-                            style={isEmpty ? { opacity: 0.72 } : undefined}
-                          >
-                            <span className={isAll ? 'filter-radio' : 'filter-check'} aria-hidden="true" style={!isAll ? {
-                              width: 16, height: 16, borderRadius: 4, border: `1.5px solid ${isActive ? 'var(--terracotta)' : '#CFC7BB'}`,
-                              background: isActive ? 'var(--terracotta)' : 'transparent', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                              flex: '0 0 16px', color: '#fff', fontSize: 10, lineHeight: 1
-                            } : undefined}>{!isAll && isActive ? '✓' : null}</span>
-                            <span style={{ flex: 1 }}>{ERA_LABELS[e] || e}</span>
-                            <span className="filter-count" style={isEmpty ? { opacity: 0.75 } : undefined}>{count}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-
-                <div className="filter-block">
-                  <div className="filter-title">4. For Who <span style={{ fontSize: 11, color: 'var(--ink-muted)', fontWeight: 500 }}>(multi-select)</span></div>
-                  <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 12, lineHeight: 1.7 }}>Select one or more.</p>
-                  <ul className="filter-list">
-                    {sortedAudiences.map((a) => {
-                      const isAll = a === 'All';
-                      const isActive = isAll ? selectedAudiences.length === 0 : selectedAudiences.includes(a);
-                      const count = counts.byAudience[a] || 0;
-                      const isEmpty = !isAll && count === 0;
-                      return (
-                        <li key={a}>
-                          <button
-                            className={`filter-option ${isActive ? 'active' : ''} ${isEmpty ? 'is-empty' : ''}`}
-                            onClick={() => toggleMulti('audience', a, AUDIENCES)}
-                            aria-pressed={isActive}
-                            title={isEmpty ? `${AUDIENCE_LABELS[a] || a} has no items for the current selection (0)` : `${AUDIENCE_LABELS[a] || a} (${count})`}
-                            style={isEmpty ? { opacity: 0.72 } : undefined}
-                          >
-                            <span className={isAll ? 'filter-radio' : 'filter-check'} aria-hidden="true" style={!isAll ? {
-                              width: 16, height: 16, borderRadius: 4, border: `1.5px solid ${isActive ? 'var(--terracotta)' : '#CFC7BB'}`,
-                              background: isActive ? 'var(--terracotta)' : 'transparent', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                              flex: '0 0 16px', color: '#fff', fontSize: 10, lineHeight: 1
-                            } : undefined}>{!isAll && isActive ? '✓' : null}</span>
-                            <span style={{ flex: 1 }}>{AUDIENCE_LABELS[a] || a}</span>
-                            <span className="filter-count" style={isEmpty ? { opacity: 0.75 } : undefined}>{count}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              </>
+            {archiveListingView ? (
+              <div className="filter-block">
+                <div className="filter-title">Price &amp; availability</div>
+                <p className="shop-filter-help">Archive prices and stock are not treated as confirmed checkout inventory.</p>
+              </div>
             ) : (
-              <div className="filter-block" style={{ border: '1px solid rgba(199,91,57,0.25)', background: '#FFF9F6', padding: 14, borderRadius: 4 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-                  <div className="filter-title" style={{ margin: 0 }}>In {CULTURE_LABELS[culture] || culture}</div>
-                  <span style={{ fontSize: 11, color: 'var(--terracotta)', fontWeight: 700 }}>{counts.byCulture[culture] || 0} items</span>
-                </div>
-                <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 14, lineHeight: 1.7 }}>
-                  Choose a product type first, then refine by era and who it's for.
-                </p>
-
-                <div style={{ marginBottom: 18 }}>
-                  <div className="filter-title" style={{ fontSize: 12 }}>2. Product type (sub-category) <span style={{ color: 'var(--terracotta)', fontWeight: 700 }}>— choose one</span></div>
-                  <ul className="filter-list">
-                    {sortedCategories.filter((c) => c === 'All' || (counts.byCat[c] || 0) > 0 || category === c).map((c) => {
-                      const isAll = c === 'All';
-                      const isActive = category === c;
-                      const count = counts.byCat[c] || 0;
-                      const isEmpty = !isAll && count === 0;
-                      return (
-                        <li key={c}>
-                          <button
-                            className={`filter-option ${isActive ? 'active' : ''} ${isEmpty ? 'is-empty' : ''}`}
-                            onClick={() => setParam('category', c, 'All')}
-                            aria-pressed={isActive}
-                            title={isEmpty ? `${c} has no items for this culture (0)` : `${c} (${count})`}
-                            style={isEmpty ? { opacity: 0.72 } : undefined}
-                          >
-                            <span className="filter-radio" aria-hidden="true" />
-                            <span style={{ flex: 1 }}>{c === 'All' ? 'All types' : c}</span>
-                            <span className="filter-count" style={isEmpty ? { opacity: 0.75 } : undefined}>{count}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-
-                <div style={{ marginBottom: 18 }}>
-                  <div className="filter-title" style={{ fontSize: 12 }}>3. Era / Decade <span style={{ fontSize: 11, color: 'var(--ink-muted)', fontWeight: 500 }}>(multi-select)</span></div>
-                  <ul className="filter-list">
-                    {sortedEras.filter((e) => e === 'All' || (counts.byEra[e] || 0) > 0 || selectedEras.includes(e)).map((e) => {
-                      const isAll = e === 'All';
-                      const isActive = isAll ? selectedEras.length === 0 : selectedEras.includes(e);
-                      const count = counts.byEra[e] || 0;
-                      return (
-                        <li key={e}>
-                          <button
-                            className={`filter-option ${isActive ? 'active' : ''}`}
-                            onClick={() => toggleMulti('era', e, ERAS)}
-                            aria-pressed={isActive}
-                            title={`${ERA_LABELS[e] || e} (${count})`}
-                          >
-                            <span className={isAll ? 'filter-radio' : 'filter-check'} aria-hidden="true" style={!isAll ? {
-                              width: 16, height: 16, borderRadius: 4, border: `1.5px solid ${isActive ? 'var(--terracotta)' : '#CFC7BB'}`,
-                              background: isActive ? 'var(--terracotta)' : 'transparent', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                              flex: '0 0 16px', color: '#fff', fontSize: 10, lineHeight: 1
-                            } : undefined}>{!isAll && isActive ? '✓' : null}</span>
-                            <span style={{ flex: 1 }}>{ERA_LABELS[e] || e}</span>
-                            <span className="filter-count">{count}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {selectedEras.length > 0 && (
-                    <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 10, lineHeight: 1.6 }}>
-                      {selectedEras.length} era{selectedEras.length === 1 ? '' : 's'} selected.
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <div className="filter-title" style={{ fontSize: 12 }}>4. For Who <span style={{ fontSize: 11, color: 'var(--ink-muted)', fontWeight: 500 }}>(multi-select)</span></div>
-                  <ul className="filter-list">
-                    {sortedAudiences.filter((a) => a === 'All' || (counts.byAudience[a] || 0) > 0 || selectedAudiences.includes(a)).map((a) => {
-                      const isAll = a === 'All';
-                      const isActive = isAll ? selectedAudiences.length === 0 : selectedAudiences.includes(a);
-                      const count = counts.byAudience[a] || 0;
-                      return (
-                        <li key={a}>
-                          <button
-                            className={`filter-option ${isActive ? 'active' : ''}`}
-                            onClick={() => toggleMulti('audience', a, AUDIENCES)}
-                            aria-pressed={isActive}
-                            title={`${AUDIENCE_LABELS[a] || a} (${count})`}
-                          >
-                            <span className={isAll ? 'filter-radio' : 'filter-check'} aria-hidden="true" style={!isAll ? {
-                              width: 16, height: 16, borderRadius: 4, border: `1.5px solid ${isActive ? 'var(--terracotta)' : '#CFC7BB'}`,
-                              background: isActive ? 'var(--terracotta)' : 'transparent', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                              flex: '0 0 16px', color: '#fff', fontSize: 10, lineHeight: 1
-                            } : undefined}>{!isAll && isActive ? '✓' : null}</span>
-                            <span style={{ flex: 1 }}>{AUDIENCE_LABELS[a] || a}</span>
-                            <span className="filter-count">{count}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {selectedAudiences.length > 0 && (
-                    <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 10, lineHeight: 1.6 }}>
-                      {selectedAudiences.length} option{selectedAudiences.length === 1 ? '' : 's'} selected.
-                    </p>
-                  )}
+              <div className="filter-block">
+                <div className="filter-title">Price (ZAR)</div>
+                <div className="price-inputs">
+                  <input className="price-input" type="number" min="0" placeholder="Min" value={min} onChange={(event) => setParam('min', event.target.value)} aria-label="Minimum price" />
+                  <span style={{ color: '#9A9288' }}>–</span>
+                  <input className="price-input" type="number" min="0" placeholder="Max" value={max} onChange={(event) => setParam('max', event.target.value)} aria-label="Maximum price" />
                 </div>
               </div>
             )}
 
             <div className="filter-block">
-              <div className="filter-title">Price (ZAR)</div>
-              <div className="price-inputs">
-                <input
-                  className="price-input"
-                  type="number"
-                  min="0"
-                  placeholder="Min"
-                  value={min}
-                  onChange={(e) => setParam('min', e.target.value)}
-                  aria-label="Minimum price"
-                />
-                <span style={{ color: '#9A9288' }}>–</span>
-                <input
-                  className="price-input"
-                  type="number"
-                  min="0"
-                  placeholder="Max"
-                  value={max}
-                  onChange={(e) => setParam('max', e.target.value)}
-                  aria-label="Maximum price"
-                />
-              </div>
-            </div>
-
-            <div className="filter-block">
-              <div className="filter-title">Quick Browse</div>
+              <div className="filter-title">Quick browse</div>
               <ul className="filter-list">
                 {[
                   { value: 'all', label: 'All products' },
                   { value: 'new', label: 'New arrivals' },
+                  { value: 'featured', label: 'Featured picks' },
                   { value: 'bestsellers', label: 'Best sellers' },
-                ].map((opt) => (
-                  <li key={opt.value}>
-                    <button
-                      className={`filter-option ${view === opt.value ? 'active' : ''}`}
-                      onClick={() => setParam('view', opt.value, 'all')}
-                    >
-                      <span className="filter-radio" aria-hidden="true" />
-                      {opt.label}
-                    </button>
-                  </li>
-                ))}
+                  { value: 'archive', label: 'Brand & heritage archive' },
+                  { value: 'men-clothing', label: 'Men’s clothing only', audience: 'Men' },
+                  { value: 'women-clothing', label: 'Women’s clothing only', audience: 'Women' },
+                  { value: 'kids-clothing', label: 'Kids’ clothing only', audience: 'Kids' },
+                ].map((option) => {
+                  const isPreset = Boolean(option.audience);
+                  const count = isPreset ? clothingAudienceCounts[option.audience] || 0 : null;
+                  const isActive = isPreset
+                    ? category === 'Clothing' && selectedAudience === option.audience
+                    : view === option.value;
+                  return (
+                    <li key={option.value}>
+                      <button className={`filter-option ${isActive ? 'active' : ''} ${isPreset && count === 0 ? 'is-empty' : ''}`} onClick={() => isPreset ? browseClothingFor(option.audience) : option.value === 'archive' ? browseBrandArchive() : setParam('view', option.value, 'all')} aria-pressed={isActive} disabled={isPreset && count === 0 && !isActive} title={isPreset ? `${option.label} (${count})` : option.label}>
+                        <span className="filter-radio" aria-hidden="true" />
+                        <span style={{ flex: 1 }}>{option.label}</span>
+                        {isPreset && <span className="filter-count">{count}</span>}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
 
-            {activeFilters.length > 0 && (
-              <button className="filter-clear" onClick={clearAll}>Clear all filters</button>
-            )}
-            <button
-              type="button"
-              className="btn btn-primary btn-sm filter-toggle-mobile"
-              style={{ width: '100%', marginTop: 12, justifyContent: 'center' }}
-              onClick={() => { setMobileFiltersOpen(false); scrollToResults(); }}
-            >
+            {activeFilters.length > 0 && <button className="filter-clear" onClick={clearAll}>Clear all filters</button>}
+            <button type="button" className="btn btn-primary btn-sm filter-toggle-mobile shop-view-results" onClick={() => { setMobileFiltersOpen(false); scrollToResults(); }}>
               View {filtered.length} {filtered.length === 1 ? 'result' : 'results'}
             </button>
           </aside>
 
           <div className="shop-main" ref={resultsRef}>
             <div className="shop-toolbar">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-                <button className="filter-toggle-mobile" onClick={() => setMobileFiltersOpen((v) => !v)} aria-expanded={mobileFiltersOpen}>
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+              <div className="shop-toolbar-summary">
+                <button className="filter-toggle-mobile" onClick={() => setMobileFiltersOpen((open) => !open)} aria-expanded={mobileFiltersOpen}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
                   {mobileFiltersOpen ? 'Hide filters' : `Show filters${activeFilters.length ? ` (${activeFilters.length})` : ''}`}
                 </button>
                 <div>
                   <p className="shop-count" style={{ margin: 0 }}>{filtered.length} {filtered.length === 1 ? 'product' : 'products'}</p>
-                  <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--ink-muted)' }}>
-                    {activeFilters.length > 0 ? 'Showing results for your selected filters.' : 'Showing all products. Use filters to narrow down.'}
-                  </p>
                 </div>
               </div>
-              <div className="shop-toolbar-right">
-                <label htmlFor="sort" style={{ fontSize: 13, color: 'var(--ink-muted)' }}>Sort by</label>
-                <select id="sort" className="sort-select" value={sort} onChange={(e) => setParam('sort', e.target.value, 'featured')}>
-                  {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                </select>
+              <div className="shop-toolbar-controls" aria-label="Search and year filters">
+                <div className="shop-toolbar-search">
+                  <div className="shop-search-form">
+                    <input
+                      className="price-input"
+                      type="search"
+                      placeholder="Search products or categories..."
+                      value={searchInput}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setSearchInput(value);
+                        const next = new URLSearchParams(params);
+                        if (value.trim()) next.set('q', value.trim());
+                        else next.delete('q');
+                        setParams(next, { replace: true });
+                      }}
+                      aria-label="Search products or categories"
+                      aria-autocomplete="list"
+                      aria-controls="shop-search-category-suggestions"
+                      aria-expanded={Boolean(searchInput.trim() && categorySuggestions.length)}
+                      autoComplete="off"
+                    />
+                  </div>
+                  {categorySuggestions.length > 0 && (
+                    <div id="shop-search-category-suggestions" className="shop-search-suggestions" aria-live="polite">
+                      <div className="shop-search-suggestions-title">Matching categories</div>
+                      <ul>
+                        {categorySuggestions.map((suggestion) => (
+                          <li key={suggestion.key}>
+                            <button type="button" onClick={() => applySearchCategory(suggestion)}>
+                              <span>{suggestion.label}</span>
+                              <small>{suggestion.type}</small>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+                <div className="shop-toolbar-year">
+                  <label htmlFor="shop-year-select">Year / period</label>
+                  <select
+                    id="shop-year-select"
+                    className="sort-select shop-year-select"
+                    value={selectedYear}
+                    onChange={(event) => setTimeFacet('year', event.target.value)}
+                    aria-label="Filter by year or cultural period"
+                    aria-describedby="shop-year-filter-help"
+                  >
+                    <option value="All">All years</option>
+                    <optgroup label="Cultural movement periods">
+                      {CULTURAL_TIMELINE_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Calendar year / cultural era">
+                      {availableYears.map((year) => <option key={year} value={year}>{year}</option>)}
+                    </optgroup>
+                  </select>
+                </div>
+                <p id="shop-year-filter-help" className="shop-toolbar-year-help">
+                  Numeric years include their culturally tagged era and timeless heritage items; this is not a product manufacture date.
+                </p>
               </div>
             </div>
 
             {activeFilters.length > 0 && (
               <div className="active-filters">
-                {activeFilters.map((f) => (
-                  <span className="filter-pill" key={`${f.key}-${f.value || 'single'}`}>
-                    {f.label}
-                    <button aria-label={`Remove ${f.label}`} onClick={() => removeFilter(f)} >×</button>
+                {activeFilters.map((filter) => (
+                  <span className="filter-pill" key={`${filter.key}-${filter.value || 'single'}`}>
+                    {filter.label}
+                    <button type="button" aria-label={`Remove ${filter.label}`} onClick={() => removeFilter(filter)}>×</button>
                   </span>
                 ))}
-                <button className="filter-pill" onClick={clearAll} style={{ background: 'transparent', cursor: 'pointer' }}>Clear all</button>
+                <button className="filter-pill shop-clear-pill" onClick={clearAll}>Clear all</button>
               </div>
             )}
 
             {culture !== 'All' && CULTURE_NOTES[culture] && (
-              <div style={{ background: '#FBF8F3', border: '1px solid rgba(26,22,18,0.1)', borderRadius: 2, padding: '18px 20px', marginBottom: 22, fontSize: 14, color: 'var(--ink-soft)', lineHeight: 1.8 }}>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                  <span aria-hidden="true" style={{ color: 'var(--clay)', marginTop: 2, flexShrink: 0 }}>
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 21s-7-4.4-9.3-9A5.5 5.5 0 0 1 12 7a5.5 5.5 0 0 1 9.3 5c-2.3 4.6-9.3 9-9.3 9z"/></svg>
-                  </span>
-                  <div>
-                    <strong style={{ color: 'var(--ink)', display: 'block', marginBottom: 4 }}>{CULTURE_LABELS[culture] || culture}</strong>
-                    <span>{CULTURE_NOTES[culture]}</span>
-                  </div>
-                </div>
+              <div className="shop-culture-note">
+                <strong>{CULTURE_LABELS[culture] || culture}</strong>
+                <span>{CULTURE_NOTES[culture]}</span>
               </div>
             )}
 
-            {cultureSelectedNeedsType && (
-              <div style={{ background: '#FFF9F6', border: '1px solid rgba(199,91,57,0.28)', borderRadius: 2, padding: '20px 20px', marginBottom: 22 }}>
-                <p className="eyebrow" style={{ marginBottom: 8 }}>Step 2</p>
-                <h3 style={{ margin: '0 0 8px', fontSize: 22, lineHeight: 1.2 }}>Choose a product type for {CULTURE_LABELS[culture] || culture}</h3>
-                <p style={{ margin: '0 0 16px', fontSize: 14, color: 'var(--ink-muted)', lineHeight: 1.7 }}>
-                  Pick a sub-category below to see the right items. Counts show what is available now (0 means nothing in that type for this selection).
-                </p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                  {cultureCategoryCards.filter((c) => c.count > 0).map((c) => (
-                    <button
-                      key={c.name}
-                      type="button"
-                      onClick={() => setParam('category', c.name, 'All')}
-                      style={{
-                        border: '1px solid rgba(199,91,57,0.35)',
-                        background: '#FFFFFF',
-                        color: 'var(--ink)',
-                        borderRadius: 999,
-                        padding: '10px 14px',
-                        fontSize: 13,
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 8,
-                      }}
-                      title={`Show ${c.name}`}
-                    >
-                      <span>{c.name}</span>
-                      <span style={{ fontSize: 11, background: 'rgba(199,91,57,0.1)', color: 'var(--terracotta)', padding: '2px 7px', borderRadius: 999, minWidth: 22, textAlign: 'center' }}>{c.count}</span>
-                    </button>
+            {selectedTimeline && (
+              <div className="shop-era-note shop-timeline-note">
+                <strong>{selectedTimeline.label}</strong>
+                <span>{selectedTimeline.note}</span>
+                <span>Results require an explicit catalogue link to this movement; the period does not date an individual product.</span>
+                {selectedTimelineSubcategory?.sources
+                  .filter((source) => selectedTimeline.sources.includes(source.label))
+                  .map((source) => (
+                    <a key={source.url} href={source.url} target="_blank" rel="noreferrer">{source.label}</a>
                   ))}
-                </div>
-                {cultureCategoryCards.some((c) => c.count === 0) && (
-                  <p style={{ margin: '12px 0 0', fontSize: 12, color: 'var(--ink-muted)' }}>
-                    Types with no items for this culture are hidden.
-                  </p>
-                )}
               </div>
             )}
 
-            {selectedEras.length > 0 && (
-              <div style={{ background: '#FBF8F3', border: '1px solid rgba(26,22,18,0.1)', borderRadius: 2, padding: '16px 20px', marginBottom: 22, fontSize: 14, color: 'var(--ink-soft)', lineHeight: 1.8 }}>
-                <strong style={{ color: 'var(--ink)' }}>Era focus: </strong>
-                {selectedEras.map((e) => ERA_LABELS[e] || e).join(', ')}
-                {selectedEras.length === 1 && ERA_NOTES[selectedEras[0]] ? <span style={{ display: 'block', marginTop: 6 }}>{ERA_NOTES[selectedEras[0]]}</span> : null}
+            {view === 'sport' && (
+              <div className="shop-sport-note">
+                <strong>Sport clothing &amp; goods</strong>
+                <span>By default, Sport browse includes every explicitly sport-tagged product across catalog types—jerseys and other clothing, accessories, equipment and fan goods. Use product type filters to narrow the results.</span>
+                <span>
+                  {selectedSport === 'All'
+                    ? 'Choose a sport and exact year to browse roster references.'
+                    : !selectedTimeIsExactYear
+                      ? `Choose an exact year in the toolbar to view ${selectedSport} rosters.`
+                      : seasonCompetitions.length > 0
+                        ? `${seasonCompetitions.length} ${selectedSport} roster references for ${selectedYear}.`
+                        : `No ${selectedSport} roster is listed for ${selectedYear}.`}
+                </span>
+                {selectedSeasonCompetition?.note && <span>{selectedSeasonCompetition.note}</span>}
+              </div>
+            )}
+
+            {selectedEra !== 'All' && (
+              <div className="shop-era-note">
+                <strong>Period focus: {ERA_LABELS[selectedEra] || selectedEra}</strong>
+                {ERA_NOTES[selectedEra] && <span>{ERA_NOTES[selectedEra]}</span>}
               </div>
             )}
 
             {filtered.length === 0 ? (
               <div className="shop-empty">
-                <h3>Nothing found</h3>
-                <p>Try a different filter. You can also clear filters to see everything.</p>
-                <button className="btn btn-primary" onClick={clearAll}>Clear filters</button>
+                <h3>No products found</h3>
+                <p>No products match these filters.</p>
+                <div className="shop-empty-actions">
+                  {selectedYear !== 'All' && <button className="btn btn-primary" onClick={() => setTimeFacet('All')}>Browse all years</button>}
+                  <button className="btn btn-outline" onClick={clearAll}>Clear filters</button>
+                </div>
               </div>
             ) : (
               <div className="product-grid">
-                {filtered.map((p) => <ProductCard key={p.id} product={p} />)}
+                {filtered.map((product) => <ProductCard key={product.id} product={product} />)}
               </div>
             )}
           </div>

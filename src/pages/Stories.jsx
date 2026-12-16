@@ -5,7 +5,7 @@ import { formatDate } from '../utils/format.js';
 import Newsletter from '../components/Newsletter.jsx';
 
 export default function Stories() {
-  const [featured, ...rest] = STORIES;
+  const [featured, ...rest] = [...STORIES].sort((a, b) => b.date.localeCompare(a.date));
 
   return (
     <>

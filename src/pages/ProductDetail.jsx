@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getProductById, getRelatedProducts, CULTURE_LABELS, ERA_LABELS, AUDIENCE_LABELS } from '../data/products.js';
+import { getProductById, getRelatedProducts, CULTURE_LABELS, ERA_LABELS, AUDIENCE_LABELS, getAudienceCategory } from '../data/products.js';
+import { getProductSportType, getProductTeams, getProductYear } from '../data/catalog-facets.js';
 import { CULTURE_NOTES, ERA_NOTES } from '../data/cultureNotes.js';
 import { useCart } from '../context/CartContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
-import { formatPrice, DELIVERY_FEE, FREE_DELIVERY_THRESHOLD } from '../utils/format.js';
+import { formatDate, formatPrice, DELIVERY_FEE, FREE_DELIVERY_THRESHOLD } from '../utils/format.js';
 import { getWhatsAppProductUrl } from '../utils/whatsapp.js';
 import ProductCard from '../components/ProductCard.jsx';
 
@@ -24,6 +25,9 @@ function Accordion({ title, children, defaultOpen = false }) {
 export default function ProductDetail() {
   const { id } = useParams();
   const product = getProductById(id);
+  const exactYear = product ? getProductYear(product) : null;
+  const sportType = product ? getProductSportType(product) : null;
+  const productTeams = product ? getProductTeams(product) : [];
   const { addItem } = useCart();
   const { toggle, isSaved } = useWishlist();
   const [activeImage, setActiveImage] = useState(0);
@@ -77,6 +81,18 @@ export default function ProductDetail() {
 
   const whatsappUrl = getWhatsAppProductUrl(product);
   const isSourceOnRequest = !!product.sourceOnRequest;
+  const audienceFilter = (product.audience || '').startsWith('Kids') ? 'Kids' : product.audience;
+  const audienceParams = new URLSearchParams({ audience: audienceFilter, culture: product.culture });
+  const audienceCategory = getAudienceCategory('All', [audienceFilter]);
+  if (audienceCategory !== 'All') audienceParams.set('category', audienceCategory);
+  const audienceShopUrl = `/shop?${audienceParams.toString()}`;
+  const brandParams = new URLSearchParams({ brand: product.brand || '' });
+  if (exactYear) brandParams.set('year', exactYear);
+  const brandShopUrl = `/shop?${brandParams.toString()}`;
+  const sportParams = new URLSearchParams({ view: 'sport' });
+  if (sportType) sportParams.set('sport', sportType);
+  if (exactYear) sportParams.set('year', exactYear);
+  const sportShopUrl = `/shop?${sportParams.toString()}`;
 
   return (
     <div className="pdp">
@@ -131,19 +147,51 @@ export default function ProductDetail() {
                   For: {AUDIENCE_LABELS[product.audience] || product.audience}
                 </span>
               )}
+              {exactYear && (
+                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-soft)', background: '#F0E8DB', padding: '6px 10px', borderRadius: 2 }}>
+                  {product.season ? `Season ${product.season}` : `${product.yearLabel || 'Year'} ${exactYear}`}
+                </span>
+              )}
             </div>
             <h1 className="pdp-title">{product.name}</h1>
             <div className="pdp-price-row">
-              <span className="pdp-price">{formatPrice(product.price)}</span>
-              {product.compareAtPrice && <span className="pdp-price-compare">{formatPrice(product.compareAtPrice)}</span>}
-              <span className="pdp-stock">{product.inStock ? '● In stock' : 'Out of stock'}</span>
+              {product.sourceOnRequest ? (
+                <span className="pdp-price" style={{ fontSize: 18 }}>Price &amp; availability on request</span>
+              ) : (
+                <>
+                  <span className="pdp-price">{formatPrice(product.price)}</span>
+                  {product.compareAtPrice && <span className="pdp-price-compare">{formatPrice(product.compareAtPrice)}</span>}
+                </>
+              )}
+              <span className="pdp-stock">
+                {product.sourceOnRequest ? 'Availability on request' : product.inStock ? '● In stock' : 'Out of stock'}
+              </span>
             </div>
+            {product.stockVerifiedAt && (
+              <p style={{ fontSize: 12, color: 'var(--ink-muted)', margin: '8px 0 16px', lineHeight: 1.65 }}>
+                Retailer size availability checked {formatDate(product.stockVerifiedAt)} at{' '}
+                {product.stockSourceUrl ? (
+                  <a href={product.stockSourceUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--clay)', textDecoration: 'underline', textUnderlineOffset: 2 }}>
+                    {product.stockSourceName || 'the retailer'}
+                  </a>
+                ) : product.stockSourceName || 'the retailer'}. Only sizes marked available on that date are shown; stock may change.
+              </p>
+            )}
 
             <div className="pdp-meta-links">
+              {product.brand && <Link to={brandShopUrl} className="pdp-meta-link"><strong>Brand archive:</strong> {product.brand}</Link>}
               <Link to={`/shop?culture=${encodeURIComponent(product.culture)}`} className="pdp-meta-link"><strong>Culture / Language:</strong> {CULTURE_LABELS[product.culture] || product.culture}</Link>
-              <Link to={`/shop?era=${encodeURIComponent(product.era)}`} className="pdp-meta-link"><strong>Era / Decade:</strong> {ERA_LABELS[product.era] || product.era}</Link>
+              <Link to={`/shop?era=${encodeURIComponent(product.era)}`} className="pdp-meta-link"><strong>Period:</strong> {ERA_LABELS[product.era] || product.era}</Link>
+              {exactYear && <Link to={`/shop?year=${encodeURIComponent(exactYear)}`} className="pdp-meta-link"><strong>{product.season ? 'Season' : product.yearLabel || 'Exact year'}:</strong> {product.season || exactYear}</Link>}
               <Link to={`/shop?category=${encodeURIComponent(product.category)}`} className="pdp-meta-link"><strong>Type:</strong> {product.category}</Link>
-              <Link to={`/shop?audience=${encodeURIComponent(product.audience)}`} className="pdp-meta-link"><strong>For:</strong> {AUDIENCE_LABELS[product.audience] || product.audience}</Link>
+              <Link to={audienceShopUrl} className="pdp-meta-link"><strong>For:</strong> {AUDIENCE_LABELS[product.audience] || product.audience}</Link>
+              {sportType && <Link to={sportShopUrl} className="pdp-meta-link"><strong>Sport / discipline:</strong> {sportType}</Link>}
+              {productTeams.map((team) => {
+                const teamParams = new URLSearchParams({ view: 'sport', team });
+                if (sportType) teamParams.set('sport', sportType);
+                if (exactYear) teamParams.set('year', exactYear);
+                return <Link key={team} to={`/shop?${teamParams.toString()}`} className="pdp-meta-link"><strong>Team:</strong> {team}</Link>;
+              })}
             </div>
 
             <p className="pdp-desc">{product.description}</p>
@@ -216,7 +264,8 @@ export default function ProductDetail() {
             {isSourceOnRequest ? (
               <div style={{ marginBottom: 18 }}>
                 <div style={{ background: '#FBF8F3', border: '1px solid rgba(26,22,18,0.1)', borderRadius: 2, padding: '14px 16px', marginBottom: 14, fontSize: 13, lineHeight: 1.75, color: 'var(--ink-soft)' }}>
-                  <strong style={{ color: 'var(--ink)' }}>Heritage showcase / source on request.</strong> This is a classic South African heritage brand/item we showcase for culture lovers. Message us on WhatsApp and we’ll help you source it or confirm availability.
+                  <strong style={{ color: 'var(--ink)' }}>{product.sourceOnRequestTitle || 'Heritage archive / availability on request.'}</strong>{' '}
+                  {product.sourceOnRequestNote || 'This listing is included for its connection to South African style history; it is not a confirmed in-stock offer. We will confirm sourcing, authenticity, price and delivery with you before any sale. Brand names are used for identification and remain the property of their respective owners.'}
                 </div>
                 <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ width: '100%' }}>
                   Enquire on WhatsApp
@@ -258,7 +307,7 @@ export default function ProductDetail() {
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
                   <path d="M17.5 14.3c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6 0-.2-.7-1.7-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.1 3.1 1.3 3.3c.2.2 2.2 3.4 5.4 4.7.8.3 1.4.5 1.8.7.8.2 1.5.2 2 .1.6-.1 1.8-.7 2.1-1.5.3-.7.3-1.3.2-1.5-.1-.1-.3-.2-.6-.4zM12.1 21h-.1c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-3.9 1 1-3.8-.2-.4A9 9 0 1 1 12.1 21zm7.7-16.6A10.8 10.8 0 0 0 12.2 1C6.2 1 1.3 5.9 1.3 11.9c0 1.9.5 3.8 1.5 5.5L1.2 23l5.8-1.5a10.9 10.9 0 0 0 5.1 1.3h.1c6 0 10.9-4.9 10.9-10.9 0-2.9-1.1-5.6-3.2-7.7z"/>
                 </svg>
-                Order on WhatsApp
+                {isSourceOnRequest ? 'Ask on WhatsApp' : 'Order on WhatsApp'}
               </a>
             </div>
 

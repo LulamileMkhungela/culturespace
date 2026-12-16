@@ -24,7 +24,7 @@ export const STORIES = [
     category: 'Art & Heritage',
     date: '2026-10-28',
     readTime: '4 min read',
-    image: 'https://images.pexels.com/photos/37692124/pexels-photo-37692124.jpeg?auto=compress&cs=tinysrgb&w=1600',
+    image: '/images/sa-ndebele-mural.jpg',
     author: 'Culture Space Editorial',
     featured: true,
     body: [
@@ -60,7 +60,7 @@ export const STORIES = [
     category: 'Places',
     date: '2026-09-18',
     readTime: '5 min read',
-    image: 'https://images.pexels.com/photos/34415021/pexels-photo-34415021.jpeg?auto=compress&cs=tinysrgb&w=1600',
+    image: '/images/sa-heritage-architecture.jpg',
     author: 'Culture Space Editorial',
     featured: false,
     body: [
