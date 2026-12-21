@@ -9,3 +9,14 @@ export function publicAssetUrl(path, baseUrl = BASE_URL) {
   const publicBase = base.endsWith('/') ? base : `${base}/`;
   return `${publicBase}${path.replace(/^\/+/, '')}`;
 }
+
+/** Build a shareable route URL that works on both server and static hosting. */
+export function publicRouteUrl(path, baseUrl = BASE_URL, useHashRouter = String(baseUrl || '/') !== '/') {
+  const route = typeof path === 'string' && path.startsWith('/') ? path : `/${path || ''}`;
+  const base = String(baseUrl || '/');
+  const siteBase = base.endsWith('/') ? base : `${base}/`;
+
+  return useHashRouter
+    ? `${siteBase}#${route}`
+    : `${siteBase}${route.replace(/^\/+/, '')}`;
+}

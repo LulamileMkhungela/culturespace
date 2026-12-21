@@ -82,9 +82,11 @@ function BackToTop() {
 }
 
 export default function App() {
+  const { pathname } = useLocation();
+
   return (
     <div className="app">
-      <a className="skip-link" href="#main">Skip to main content</a>
+      <Link className="skip-link" to={`${pathname}#main`}>Skip to main content</Link>
       <ScrollToTop />
       <Header />
       <CartDrawer />
