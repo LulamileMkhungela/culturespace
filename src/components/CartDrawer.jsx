@@ -4,6 +4,7 @@ import { WHATSAPP_NUMBER } from '../config.js';
 import { useCart } from '../context/CartContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
 import { formatPrice, FREE_DELIVERY_THRESHOLD } from '../utils/format.js';
+import { publicAssetUrl } from '../utils/public-asset.js';
 
 function IconClose() {
   return (
@@ -83,7 +84,7 @@ export default function CartDrawer() {
               {items.map((item) => (
                 <div className="cart-line" key={item.key}>
                   <Link to={`/product/${item.productId}`} onClick={closeCart}>
-                    <img className="cart-line-img" src={item.image} alt={item.name} loading="lazy" />
+                    <img className="cart-line-img" src={publicAssetUrl(item.image)} alt={item.name} loading="lazy" />
                   </Link>
                   <div className="cart-line-info">
                     <div className="cart-line-top">

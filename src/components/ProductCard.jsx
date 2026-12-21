@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
 import { formatPrice } from '../utils/format.js';
+import { publicAssetUrl } from '../utils/public-asset.js';
 import { getProductSportType, getProductTeams, getProductYear } from '../data/catalog-facets.js';
 
 function cultureShort(c) {
@@ -61,7 +62,7 @@ export default function ProductCard({ product }) {
       <div className="product-card-media">
         {product.badge && <span className={badgeClass}>{product.badge}</span>}
         <Link to={`/product/${product.id}`} className="product-card-image-link" aria-label={`View ${product.name}`}>
-          <img src={product.images?.[0]} alt={product.name} loading="lazy" />
+          <img src={publicAssetUrl(product.images?.[0])} alt={product.name} loading="lazy" />
         </Link>
         <button
           className={`product-card-wish ${saved ? 'saved' : ''}`}

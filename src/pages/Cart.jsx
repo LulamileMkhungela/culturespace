@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
 import { WHATSAPP_NUMBER, SITE } from '../config.js';
 import { formatPrice, DELIVERY_FEE, FREE_DELIVERY_THRESHOLD } from '../utils/format.js';
+import { publicAssetUrl } from '../utils/public-asset.js';
 import { getWhatsAppOrderUrl } from '../utils/whatsapp.js';
 
 export default function CartPage() {
@@ -63,7 +64,7 @@ export default function CartPage() {
                 {items.map((item) => (
                   <div className="cart-page-row" key={item.key}>
                     <Link to={`/product/${item.productId}`}>
-                      <img className="cart-page-img" src={item.image} alt={item.name} loading="lazy" />
+                      <img className="cart-page-img" src={publicAssetUrl(item.image)} alt={item.name} loading="lazy" />
                     </Link>
                     <div>
                       <Link to={`/product/${item.productId}`} className="cart-page-name">{item.name}</Link>

@@ -18,6 +18,7 @@ import {
 } from '../data/culture-space-field-notes.js';
 import HeritageActivityGuide from '../components/HeritageActivityGuide.jsx';
 import HeritageIcon from '../components/HeritageIcon.jsx';
+import { publicAssetUrl } from '../utils/public-asset.js';
 
 const TIMELINE_ICONS = {
   'deep-time': 'landscape',
@@ -110,19 +111,19 @@ export default function Discover() {
           <div className="discover-hero-aside">
             <div className="discover-hero-mosaic" role="group" aria-label="A visual preview of selected Discover topics">
               <figure className="discover-mosaic-tile discover-mosaic-landscape">
-                <img src="/images/sa-landscape-heritage.jpg" alt="Illustrative South African mountain landscape at dusk" fetchpriority="high" />
+                <img src={publicAssetUrl('/images/sa-landscape-heritage.jpg')} alt="Illustrative South African mountain landscape at dusk" fetchpriority="high" />
                 <figcaption><HeritageIcon type="landscape" size={20} /><span>Land &amp; history</span></figcaption>
               </figure>
               <figure className="discover-mosaic-tile discover-mosaic-style">
-                <img src="/images/sa-street-style.jpg" alt="Illustrative contemporary street style in a South African neighbourhood" loading="lazy" />
+                <img src={publicAssetUrl('/images/sa-street-style.jpg')} alt="Illustrative contemporary street style in a South African neighbourhood" loading="lazy" />
                 <figcaption><HeritageIcon type="style" size={19} /><span>Local styles</span></figcaption>
               </figure>
               <figure className="discover-mosaic-tile discover-mosaic-place">
-                <img src="/images/sa-ndebele-mural.jpg" alt="Illustrative geometric mural on a South African homestead wall" loading="lazy" />
+                <img src={publicAssetUrl('/images/sa-ndebele-mural.jpg')} alt="Illustrative geometric mural on a South African homestead wall" loading="lazy" />
                 <figcaption><HeritageIcon type="place" size={19} /><span>Places</span></figcaption>
               </figure>
               <figure className="discover-mosaic-tile discover-mosaic-sound">
-                <img src="/images/sa-music-heritage.jpg" alt="Illustrative microphone, drum and record in a warm studio setting" loading="lazy" />
+                <img src={publicAssetUrl('/images/sa-music-heritage.jpg')} alt="Illustrative microphone, drum and record in a warm studio setting" loading="lazy" />
                 <figcaption><HeritageIcon type="music" size={19} /><span>Music &amp; events</span></figcaption>
               </figure>
               <span className="discover-mosaic-stamp"><HeritageIcon type="guide" size={21} /> Illustrative visuals · curated, not exhaustive</span>
@@ -216,7 +217,7 @@ export default function Discover() {
             {CULTURE_SPACE_FIELD_NOTES.map((note) => (
               <article className="discover-field-note-card" key={note.id}>
                 <figure className="discover-field-note-visual">
-                  <img src={note.image} alt={note.imageAlt} loading="lazy" />
+                  <img src={publicAssetUrl(note.image)} alt={note.imageAlt} loading="lazy" />
                   <figcaption>Illustrative visual</figcaption>
                   <span className="discover-field-note-icon"><HeritageIcon type={note.icon} size={23} /></span>
                 </figure>
@@ -263,7 +264,7 @@ export default function Discover() {
                 <span>Johannesburg · living culture</span>
               </div>
               <figure className="discover-thread-art discover-thread-art-illustrative">
-                <img src="/images/sa-street-style.jpg" alt="Illustrative contemporary streetwear in a South African neighbourhood." loading="lazy" />
+                <img src={publicAssetUrl('/images/sa-street-style.jpg')} alt="Illustrative contemporary streetwear in a South African neighbourhood." loading="lazy" />
                 <figcaption>Illustrative visual · not Pantsula documentation</figcaption>
               </figure>
               <p className="discover-thread-overline">A changing township movement</p>
@@ -284,7 +285,7 @@ export default function Discover() {
                 <span>Limpopo · c. 900–1300 CE</span>
               </div>
               <figure className="discover-thread-art discover-thread-art-illustrative">
-                <img src="/images/sa-landscape-heritage.jpg" alt="Illustrative southern African landscape; not a photograph of Mapungubwe." loading="lazy" />
+                <img src={publicAssetUrl('/images/sa-landscape-heritage.jpg')} alt="Illustrative southern African landscape; not a photograph of Mapungubwe." loading="lazy" />
                 <figcaption>Illustrative landscape · not the site</figcaption>
               </figure>
               <p className="discover-thread-overline">Kingdom · landscape · long-distance trade</p>
@@ -418,7 +419,7 @@ export default function Discover() {
               <p className="eyebrow">Language reference · identity</p>
               <h2 className="display-lg">Twelve official languages. Five starters in Learn.</h2>
               <figure className="discover-language-image">
-                <img src="/images/learn-greeting-conversation.jpg" alt="Illustrative image of two women sharing a warm everyday greeting in a neighborhood courtyard" loading="lazy" />
+                <img src={publicAssetUrl('/images/learn-greeting-conversation.jpg')} alt="Illustrative image of two women sharing a warm everyday greeting in a neighborhood courtyard" loading="lazy" />
                 <figcaption><HeritageIcon type="language" size={19} /> Language practice lives in Learn</figcaption>
               </figure>
             </div>
