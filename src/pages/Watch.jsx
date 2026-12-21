@@ -63,7 +63,7 @@ export default function Watch() {
               Follow selected films and reports on Indigenous Games, isicathamiya, making and festivals—alongside BMX and spinning—through work by their original publishers.
             </p>
             <div className="watch-hero-actions">
-              <a href="#watch-library" className="btn btn-primary">Browse the watchlist</a>
+              <Link to="/tv#watch-library" className="btn btn-primary">Browse the watchlist</Link>
               <Link to="/discover#activities" className="btn btn-outline-light">Explore the full activity guide</Link>
             </div>
           </div>

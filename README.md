@@ -66,7 +66,7 @@ To serve the production build locally, run `npm run build` followed by `npm star
 
 ## GitHub Pages deployment
 
-The `Deploy Culture Space to GitHub Pages` workflow builds the Vite frontend with the `/culturespace/` project-site base path and publishes the static `dist` output. Set the repository's Pages deployment source to **GitHub Actions** in Settings → Pages; the legacy branch-source setting cannot publish this Vite build. The app uses the configured basename and a Pages `404.html` fallback so refreshing a nested route returns to the selected page. GitHub Pages only hosts the frontend; the Express order and checkout API must be deployed separately before accepting orders.
+The `Deploy Culture Space to GitHub Pages` workflow builds the Vite frontend with the `/culturespace/` project-site base path and publishes the static `dist` output. The repository's Pages deployment source must be **GitHub Actions** in Settings → Pages. On GitHub Pages, the app uses hash routes such as `/culturespace/#/stories`, so navigation, refreshes and external page importers load the real root document instead of requesting a nonexistent `/stories` file. A generated `404.html` fallback also redirects older clean-path links. Local Express deployments retain normal browser routes. GitHub Pages only hosts the frontend; the Express order and checkout API must be deployed separately before accepting orders.
 
 ## Environment variables
 

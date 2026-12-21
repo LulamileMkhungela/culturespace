@@ -94,7 +94,7 @@ test('Discover is a visual, curated heritage-and-activities guide distinct from 
     assert.match(container.querySelector('#culture-space-field-notes').textContent, /food traders, music and performers/i);
     assert.match(container.querySelector('#culture-space-field-notes').textContent, /programme-specific list, not a national inventory/i);
     assert.ok([...container.querySelectorAll('#culture-space-field-notes .discover-sources a')].every((link) => link.href.startsWith('https://') && link.target === '_blank'));
-    assert.ok(container.querySelector('.discover-anchor-inner a[href="#culture-space-field-notes"]'));
+    assert.ok(container.querySelector('.discover-anchor-inner a[href="/discover#culture-space-field-notes"]'));
     assert.ok(container.querySelector('.discover-language-image img'));
     assert.ok([...container.querySelectorAll('a[href="/learn"]')].some((link) => /language/i.test(link.textContent)));
     assert.ok(container.querySelectorAll('svg').length >= 35, 'the guide uses topic-specific vector icons across its sections');

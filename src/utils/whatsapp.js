@@ -1,6 +1,6 @@
 import { WHATSAPP_NUMBER } from '../config.js';
 import { formatPrice } from './format.js';
-import { publicAssetUrl } from './public-asset.js';
+import { publicRouteUrl } from './public-asset.js';
 
 export function buildWhatsAppOrderMessage({ items, subtotal, delivery, total, customer, notes }) {
   const lines = [];
@@ -51,7 +51,7 @@ export function getWhatsAppProductUrl(product) {
     `Category: ${product.category}`,
     `Culture: ${product.culture}`,
     '',
-    `Link: ${new URL(publicAssetUrl(`/product/${product.id}`), window.location.origin).toString()}`,
+    `Link: ${new URL(publicRouteUrl(`/product/${product.id}`), window.location.origin).toString()}`,
     '',
     'Is this available?',
   ];

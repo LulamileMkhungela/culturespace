@@ -240,9 +240,9 @@ export default function Learn() {
               </div>
               <span><strong>5 spoken-language starters</strong> from 12 official languages</span>
             </div>
-            <a className="btn btn-primary language-lab-start" href="#language-lab">
+            <Link className="btn btn-primary language-lab-start" to="/learn#language-lab">
               Start the lesson <ArrowIcon />
-            </a>
+            </Link>
             <p className="language-lab-hero-credit">Source-linked starters · UNISA Open</p>
           </div>
 

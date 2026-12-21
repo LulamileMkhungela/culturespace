@@ -104,7 +104,7 @@ export default function Discover() {
               Explore selected South African history and places; games, oral traditions, performance, making, foodways and ceremony; local styles and Cape Town events. This curated guide is not a complete record of South African traditions, all African heritage or all activities. For language practice, head to Learn.
             </p>
             <div className="discover-hero-actions">
-              <a className="btn btn-primary" href="#activities">Explore selected activities</a>
+              <Link className="btn btn-primary" to="/discover#activities">Explore selected activities</Link>
               <Link className="btn btn-outline-light" to="/learn">Learn a language</Link>
             </div>
           </div>
@@ -146,15 +146,15 @@ export default function Discover() {
       <nav className="discover-anchor-nav" aria-label="On this page">
         <div className="container discover-anchor-inner">
           <span>Explore</span>
-          <a href="#activities">Activities</a>
-          <a href="#culture-space-field-notes">Culture Space · events</a>
-          <a href="#timeline">History</a>
-          <a href="#cape-town">Cape Town</a>
-          <a href="#kasi-styles">Kasi styles</a>
-          <a href="#movement-heritage">Movement &amp; eras</a>
-          <a href="#languages">Languages</a>
-          <a href="#provinces">Provinces</a>
-          <a href="#resources">Sources</a>
+          <Link to="/discover#activities">Activities</Link>
+          <Link to="/discover#culture-space-field-notes">Culture Space · events</Link>
+          <Link to="/discover#timeline">History</Link>
+          <Link to="/discover#cape-town">Cape Town</Link>
+          <Link to="/discover#kasi-styles">Kasi styles</Link>
+          <Link to="/discover#movement-heritage">Movement &amp; eras</Link>
+          <Link to="/discover#languages">Languages</Link>
+          <Link to="/discover#provinces">Provinces</Link>
+          <Link to="/discover#resources">Sources</Link>
         </div>
       </nav>
 

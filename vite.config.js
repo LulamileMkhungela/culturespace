@@ -33,7 +33,7 @@ function githubPagesFallbackPlugin() {
           return;
         }
 
-        if (/\\.[^/]+$/.test(route)) {
+        if (route.slice(route.lastIndexOf('/') + 1).includes('.')) {
           document.body.textContent = 'This page could not be found.';
           return;
         }
