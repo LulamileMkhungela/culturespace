@@ -8,7 +8,7 @@
     "dev": "concurrently \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "node --watch server/index.js",
     "dev:client": "vite --host 0.0.0.0 --port 5173",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender-stories.mjs",
     "test": "node --test",
     "start": "NODE_ENV=production node server/index.js",
     "preview": "vite preview --host 0.0.0.0 --port 4173"
