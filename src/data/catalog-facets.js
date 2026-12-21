@@ -257,8 +257,8 @@ export function matchesProductFilters(product, filters = {}, skipFacets = []) {
   if (shouldMatch('view')) {
     if (filters.view === 'new' && !(product.badge === 'New' || product.badge === 'Just Dropped')) return false;
     if (filters.view === 'archive' && !product.sourceOnRequest) return false;
-    if (filters.view === 'featured' && !(product.featured || product.badge === 'Best Seller')) return false;
-    if (filters.view === 'bestsellers' && !((product.badge && /best/i.test(product.badge)) || product.rating >= 4.8)) return false;
+    // Keep legacy bestseller links pointed at editorially featured items; never rank by unverified sales or review data.
+    if ((filters.view === 'featured' || filters.view === 'bestsellers') && !product.featured) return false;
     if (filters.view === 'sport' && !isSportProduct(product)) return false;
   }
 

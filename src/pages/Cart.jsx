@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
+import { WHATSAPP_NUMBER, SITE } from '../config.js';
 import { formatPrice, DELIVERY_FEE, FREE_DELIVERY_THRESHOLD } from '../utils/format.js';
 import { getWhatsAppOrderUrl } from '../utils/whatsapp.js';
 
@@ -12,7 +13,20 @@ export default function CartPage() {
   const total = subtotal + delivery;
   const remaining = FREE_DELIVERY_THRESHOLD - subtotal;
 
-  const whatsappUrl = getWhatsAppOrderUrl({ items, subtotal, delivery, total });
+  const whatsappUrl = WHATSAPP_NUMBER ? getWhatsAppOrderUrl({ items, subtotal, delivery, total }) : '';
+  const emailBody = [
+    'Hi Culture Space,',
+    '',
+    'I have a question about this bag:',
+    ...items.map((item, index) => `${index + 1}. ${item.name}${item.size ? ` (${item.size}${item.color && item.color !== 'Default' ? ` / ${item.color}` : ''})` : ''} × ${item.qty} — ${formatPrice(item.price * item.qty)}`),
+    '',
+    `Subtotal: ${formatPrice(subtotal)}`,
+    `Delivery: ${delivery === 0 ? 'Free' : formatPrice(delivery)}`,
+    `Total: ${formatPrice(total)}`,
+    '',
+    'Please let me know about availability and delivery.',
+  ].join('\n');
+  const emailOrderUrl = `mailto:${SITE.email}?subject=${encodeURIComponent('Culture Space bag enquiry')}&body=${encodeURIComponent(emailBody)}`;
 
   return (
     <>
@@ -97,24 +111,35 @@ export default function CartPage() {
                   <span>Total</span>
                   <span>{formatPrice(total)}</span>
                 </div>
-                <p className="summary-note">Secure checkout powered by Yoco. Cash on delivery and WhatsApp orders are also available.</p>
+                <p className="summary-note">
+                  Choose an available payment method at checkout. Cash on delivery is available. Stock shown in listings is not live inventory and may need confirmation before fulfilment.
+                  {WHATSAPP_NUMBER ? ' WhatsApp orders are also available.' : ' Need help? Email us about your bag.'}
+                </p>
                 <Link to="/checkout" className="btn btn-primary btn-block">Proceed to checkout</Link>
-                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-block" style={{ marginTop: 10, borderColor: '#2f7a4f', color: '#2f7a4f' }}>
-                  Order via WhatsApp
-                </a>
+                {WHATSAPP_NUMBER ? (
+                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-block" style={{ marginTop: 10, borderColor: '#2f7a4f', color: '#2f7a4f' }}>
+                    Order via WhatsApp
+                  </a>
+                ) : (
+                  <a href={emailOrderUrl} className="btn btn-outline btn-block" style={{ marginTop: 10 }}>
+                    Email about this bag
+                  </a>
+                )}
                 <div className="summary-trust">
                   <div className="summary-trust-item">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
-                    <span>Secure payments via Yoco (card).</span>
+                    <span>Payment options are confirmed at checkout.</span>
                   </div>
                   <div className="summary-trust-item">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
                     <span>Cash on delivery available.</span>
                   </div>
-                  <div className="summary-trust-item">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.5 14.3c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6 0-.2-.7-1.7-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.1 3.1 1.3 3.3c.2.2 2.2 3.4 5.4 4.7.8.3 1.4.5 1.8.7.8.2 1.5.2 2 .1.6-.1 1.8-.7 2.1-1.5.3-.7.3-1.3.2-1.5-.1-.1-.3-.2-.6-.4zM12.1 21h-.1c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-3.9 1 1-3.8-.2-.4A9 9 0 1 1 12.1 21zm7.7-16.6A10.8 10.8 0 0 0 12.2 1C6.2 1 1.3 5.9 1.3 11.9c0 1.9.5 3.8 1.5 5.5L1.2 23l5.8-1.5a10.9 10.9 0 0 0 5.1 1.3h.1c6 0 10.9-4.9 10.9-10.9 0-2.9-1.1-5.6-3.2-7.7z"/></svg>
-                    <span>Order on WhatsApp for quick personal assistance.</span>
-                  </div>
+                  {WHATSAPP_NUMBER && (
+                    <div className="summary-trust-item">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.5 14.3c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6 0-.2-.7-1.7-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.1 3.1 1.3 3.3c.2.2 2.2 3.4 5.4 4.7.8.3 1.4.5 1.8.7.8.2 1.5.2 2 .1.6-.1 1.8-.7 2.1-1.5.3-.7.3-1.3.2-1.5-.1-.1-.3-.2-.6-.4zM12.1 21h-.1c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-3.9 1 1-3.8-.2-.4A9 9 0 1 1 12.1 21zm7.7-16.6A10.8 10.8 0 0 0 12.2 1C6.2 1 1.3 5.9 1.3 11.9c0 1.9.5 3.8 1.5 5.5L1.2 23l5.8-1.5a10.9 10.9 0 0 0 5.1 1.3h.1c6 0 10.9-4.9 10.9-10.9 0-2.9-1.1-5.6-3.2-7.7z"/></svg>
+                      <span>Order on WhatsApp for quick personal assistance.</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

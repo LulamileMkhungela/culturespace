@@ -33,7 +33,7 @@ export default function Footer() {
               </span>
             </Link>
             <p className="footer-about">
-              A South African platform celebrating culture, heritage and the stories behind the country. We bring the roots forward — through craft, clothing, stories and community.
+              A South African platform for language learning, selected heritage topics and activities, source-linked stories and heritage-inspired goods. Discover is a curated, non-exhaustive South African guide; Learn is for language starters.
             </p>
             <div className="footer-socials">
               <a className="social-link" href="https://www.instagram.com/culturespacesa/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
@@ -59,12 +59,13 @@ export default function Footer() {
           </div>
 
           <div className="footer-col">
-            <h4>Culture Space</h4>
+            <h4>Explore</h4>
             <ul>
               <li><Link to="/about">Our Story</Link></li>
+              <li><Link to="/discover">Selected heritage &amp; activities</Link></li>
               <li><Link to="/stories">The Journal</Link></li>
-              <li><Link to="/about#culture-tv">Culture Space TV</Link></li>
-              <li><Link to="/about#learn">Learn Languages</Link></li>
+              <li><Link to="/tv">Watch · films &amp; music</Link></li>
+              <li><Link to="/learn">Learn · languages</Link></li>
               <li><Link to="/contact">Contact</Link></li>
             </ul>
           </div>
@@ -106,11 +107,9 @@ export default function Footer() {
 
         <div className="footer-bottom">
           <p>© {new Date().getFullYear()} Culture Space. All rights reserved. Proudly South African.</p>
-          <div className="payment-markers" aria-label="Payment methods">
-            <span className="pay-marker">Yoco</span>
-            <span className="pay-marker">Visa</span>
-            <span className="pay-marker">Mastercard</span>
+          <div className="payment-markers" aria-label="Payment information">
             <span className="pay-marker">Cash or card on delivery</span>
+            <span className="pay-marker">Online card availability shown at checkout</span>
           </div>
         </div>
       </div>

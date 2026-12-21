@@ -13,11 +13,13 @@ const FAQS = [
   },
   {
     q: 'What payment methods do you accept?',
-    a: 'We accept secure online payments through Yoco (card payments), Cash on Delivery, and WhatsApp order confirmation. You can choose your preferred option at checkout.',
+    a: WHATSAPP_NUMBER
+      ? 'Online card payment through Yoco appears when configured, and cash on delivery is available. WhatsApp order confirmation is also available at checkout.'
+      : 'Cash on delivery is available. Online card payment and WhatsApp ordering only appear when those services are configured. For help, email us or message us on Instagram.',
   },
   {
     q: 'Is online payment secure?',
-    a: 'Yes. Online card payments are processed securely by Yoco. Culture Space does not store your card details.',
+    a: 'When online card payment is available at checkout, it is processed by Yoco. Culture Space does not store card details. If card payment is not shown as available, choose cash or card on delivery instead.',
   },
   {
     q: 'How does Cash on Delivery work?',

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
+import { WHATSAPP_NUMBER } from '../config.js';
 import { formatPrice, DELIVERY_FEE, FREE_DELIVERY_THRESHOLD } from '../utils/format.js';
 import { getWhatsAppOrderUrl } from '../utils/whatsapp.js';
 
@@ -27,10 +28,28 @@ export default function Checkout() {
   const { items, subtotal, clearCart } = useCart();
   const navigate = useNavigate();
   const [form, setForm] = useState(emptyForm);
-  const [paymentMethod, setPaymentMethod] = useState('yoco');
+  const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [checkoutConfig, setCheckoutConfig] = useState(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    fetch('/api/checkout/config', { cache: 'no-store' })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not load payment options.');
+        if (active) setCheckoutConfig(data);
+      })
+      .catch(() => {
+        if (active) setCheckoutConfig({ yocoMode: 'unavailable', whatsappEnabled: false });
+      });
+    return () => { active = false; };
+  }, []);
+
+  const yocoMode = checkoutConfig?.yocoMode || 'loading';
+  const yocoAvailable = yocoMode === 'live' || yocoMode === 'demo';
+  const whatsappEnabled = Boolean(WHATSAPP_NUMBER && checkoutConfig?.whatsappEnabled);
   const delivery = subtotal === 0 ? 0 : (subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE);
   const total = subtotal + delivery;
 
@@ -87,6 +106,14 @@ export default function Checkout() {
     }
     const v = validate();
     if (v) { setError(v); return; }
+    if (paymentMethod === 'yoco' && !yocoAvailable) {
+      setError('Online card payments are not available here. Please choose cash or card on delivery.');
+      return;
+    }
+    if (paymentMethod === 'whatsapp' && !whatsappEnabled) {
+      setError('WhatsApp ordering is not configured here. Please choose cash on delivery or contact us by email.');
+      return;
+    }
     setSubmitting(true);
     let whatsappTab = null;
     if (paymentMethod === 'whatsapp') {
@@ -251,19 +278,32 @@ export default function Checkout() {
             <div className="checkout-section">
               <h2 className="checkout-section-title">Payment method</h2>
               <p style={{ fontSize: 14, color: 'var(--ink-muted)', marginBottom: 16, lineHeight: 1.7 }}>
-                Choose <strong>card payment online</strong> or <strong>cash/card on delivery</strong>. You can also complete your order on WhatsApp if you prefer.
+                Choose <strong>cash or card on delivery</strong>.{' '}
+                {yocoMode === 'live' && <>Online card payment is available through Yoco.{' '}</>}
+                {yocoMode === 'demo' && <>Card checkout is in demo mode here; no real payment will be taken.{' '}</>}
+                {yocoMode === 'loading' && <>Checking whether online card payment is available.{' '}</>}
+                {yocoMode === 'unavailable' && <>Online card payment is not configured on this site right now.{' '}</>}
+                {whatsappEnabled
+                  ? 'You can also complete your order on WhatsApp.'
+                  : 'WhatsApp ordering is being set up; please use email or Instagram for enquiries.'}
               </p>
               <div className="payment-options">
-                <label className={`payment-option ${paymentMethod === 'yoco' ? 'selected' : ''}`}>
-                  <input type="radio" name="paymentMethod" value="yoco" checked={paymentMethod === 'yoco'} onChange={() => setPaymentMethod('yoco')} style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }} />
+                <label className={`payment-option ${paymentMethod === 'yoco' ? 'selected' : ''} ${!yocoAvailable ? 'disabled' : ''}`} aria-disabled={!yocoAvailable}>
+                  <input type="radio" name="paymentMethod" value="yoco" checked={paymentMethod === 'yoco'} disabled={!yocoAvailable} onChange={() => yocoAvailable && setPaymentMethod('yoco')} style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }} />
                   <span className="payment-radio" aria-hidden="true" />
                   <div className="payment-option-body">
                     <div className="payment-option-title">
-                      Card payment (Yoco)
-                      <span className="payment-tag">Secure</span>
+                      {yocoMode === 'demo' ? 'Yoco demo checkout' : 'Card payment (Yoco)'}
+                      <span className="payment-tag">{yocoMode === 'live' ? 'Secure' : yocoMode === 'demo' ? 'Demo only' : yocoMode === 'loading' ? 'Checking' : 'Unavailable'}</span>
                     </div>
                     <div className="payment-option-desc">
-                      Pay securely by card through Yoco. You'll be redirected to complete your payment.
+                      {yocoMode === 'live'
+                        ? "Pay securely by card through Yoco. You'll be redirected to complete your payment."
+                        : yocoMode === 'demo'
+                          ? 'This preview demonstrates the checkout flow only. No real payment is taken.'
+                          : yocoMode === 'loading'
+                            ? 'Checking the payment setup for this site.'
+                            : 'Online card payments are unavailable here. Choose cash or card on delivery instead.'}
                     </div>
                   </div>
                 </label>
@@ -282,22 +322,28 @@ export default function Checkout() {
                   </div>
                 </label>
 
-                <label className={`payment-option ${paymentMethod === 'whatsapp' ? 'selected' : ''}`}>
-                  <input type="radio" name="paymentMethod" value="whatsapp" checked={paymentMethod === 'whatsapp'} onChange={() => setPaymentMethod('whatsapp')} style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }} />
-                  <span className="payment-radio" aria-hidden="true" />
-                  <div className="payment-option-body">
-                    <div className="payment-option-title">
-                      Complete order on WhatsApp
-                      <span className="payment-tag" style={{ background: '#EAF5EE', color: '#2f7a4f' }}>Quick</span>
+                {whatsappEnabled ? (
+                  <label className={`payment-option ${paymentMethod === 'whatsapp' ? 'selected' : ''}`}>
+                    <input type="radio" name="paymentMethod" value="whatsapp" checked={paymentMethod === 'whatsapp'} onChange={() => setPaymentMethod('whatsapp')} style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }} />
+                    <span className="payment-radio" aria-hidden="true" />
+                    <div className="payment-option-body">
+                      <div className="payment-option-title">
+                        Complete order on WhatsApp
+                        <span className="payment-tag" style={{ background: '#EAF5EE', color: '#2f7a4f' }}>Quick</span>
+                      </div>
+                      <div className="payment-option-desc">
+                        Send your order directly to Culture Space on WhatsApp. We'll confirm availability, payment and delivery with you personally.
+                      </div>
                     </div>
-                    <div className="payment-option-desc">
-                      Send your order directly to Culture Space on WhatsApp. We'll confirm availability, payment and delivery with you personally.
-                    </div>
-                  </div>
-                </label>
+                  </label>
+                ) : (
+                  <p style={{ fontSize: 13, color: 'var(--ink-muted)', lineHeight: 1.7, margin: 0 }}>
+                    WhatsApp ordering is not configured here yet. For help, <Link to="/contact">contact Culture Space</Link> by email or Instagram.
+                  </p>
+                )}
               </div>
               <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 16, lineHeight: 1.7 }}>
-                By placing your order you agree to our delivery and returns terms. Your personal information is used only to process and deliver your order.
+                By placing your order you agree to our delivery and returns terms. Catalogue stock is not live inventory; Culture Space must confirm availability and delivery before fulfilment.
               </p>
               {error && <p className="form-error" role="alert">{error}</p>}
             </div>
@@ -307,13 +353,17 @@ export default function Checkout() {
                 ? 'Processing...'
                 : paymentMethod === 'cod'
                   ? `Place order (${formatPrice(total)})`
-                  : paymentMethod === 'whatsapp'
-                    ? `Complete on WhatsApp (${formatPrice(total)})`
+                : paymentMethod === 'whatsapp'
+                  ? `Complete on WhatsApp (${formatPrice(total)})`
+                  : yocoMode === 'demo'
+                    ? `Continue demo checkout (${formatPrice(total)})`
                     : `Pay with Yoco (${formatPrice(total)})`}
             </button>
             <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 14, lineHeight: 1.7 }}>
               {paymentMethod === 'yoco'
-                ? 'You will be redirected to Yoco to complete your payment securely.'
+                ? yocoMode === 'demo'
+                  ? 'Demo mode only: no real payment will be taken.'
+                  : 'You will be redirected to Yoco to complete your payment securely.'
                 : paymentMethod === 'whatsapp'
                   ? 'WhatsApp will open with your order details pre-filled. Send the message to complete your order.'
                   : 'You will pay the courier when your order is delivered.'}
@@ -350,7 +400,14 @@ export default function Checkout() {
                 <span>{formatPrice(total)}</span>
               </div>
               <p className="secure-note">
-                🔒 Secure checkout. Card payments are handled by Yoco. WhatsApp orders are confirmed directly with Culture Space.
+                🔒 {yocoMode === 'live'
+                  ? 'Online card payments are handled by Yoco.'
+                  : yocoMode === 'demo'
+                    ? 'This environment uses a Yoco demo flow; no real card payment is taken.'
+                    : 'Online card payments are not configured on this site.'}{' '}
+                {whatsappEnabled
+                  ? 'WhatsApp orders are confirmed directly with Culture Space.'
+                  : 'For questions, contact Culture Space by email or Instagram.'}
               </p>
             </div>
           </div>

@@ -27,7 +27,6 @@ import {
   matchesProductFilters,
 } from '../data/catalog-facets.js';
 import { SPORT_SEASON_COMPETITIONS, getSportSeasonCompetitions } from '../data/sport-seasons.js';
-import { CULTURE_NOTES, ERA_NOTES } from '../data/cultureNotes.js';
 import {
   CULTURAL_TIMELINE_OPTIONS,
   CULTURE_SPACE_SUBCATEGORIES,
@@ -63,7 +62,7 @@ function getSearchCategorySuggestions(query) {
     }))),
     ...CULTURES.filter((culture) => culture !== 'All').map((culture) => ({
       key: `culture:${culture}`,
-      type: 'Culture / language',
+      type: 'Catalogue browse tag',
       label: CULTURE_LABELS[culture] || culture,
       terms: [culture, CULTURE_LABELS[culture] || culture],
       kind: 'culture',
@@ -113,16 +112,21 @@ export default function Shop() {
 
   const requestedCulture = params.get('culture') || 'All';
   const category = params.get('category') || 'All';
-  const categoryGroup = params.get('categoryGroup') || getCategoryGroupForCategory(category) || 'All';
+  const requestedCategoryGroup = params.get('categoryGroup') || 'All';
+  const categoryGroupForCategory = getCategoryGroupForCategory(category);
+  const categoryGroup = categoryGroupForCategory
+    || (CATEGORY_GROUPS.some((group) => group.id === requestedCategoryGroup) ? requestedCategoryGroup : 'All');
   const brand = params.get('brand') || 'All';
   // Calendar year and historical period are a single, mutually exclusive time choice.
-  // Numeric years browse matching cultural eras; All years is explicit.
+  // Numeric years browse matching cultural eras. A category destination shows all
+  // of that category by default; an explicitly selected year remains respected.
   const requestedYear = params.get('year');
+  const hasCategorySelection = category !== 'All' || categoryGroup !== 'All';
   const selectedYear = params.has('year')
     ? requestedYear === 'All'
       ? 'All'
       : isYearSelection(requestedYear) ? requestedYear : DEFAULT_SHOP_YEAR
-    : params.has('era') ? 'All' : DEFAULT_SHOP_YEAR;
+    : params.has('era') || hasCategorySelection ? 'All' : DEFAULT_SHOP_YEAR;
   const selectedEra = selectedYear === 'All' ? readMulti(params, 'era').slice(-1)[0] || 'All' : 'All';
   const selectedTimeline = getCulturalTimelineOption(selectedYear);
   const culture = requestedCulture === 'All' && selectedTimeline ? 'Culture Space' : requestedCulture;
@@ -176,6 +180,14 @@ export default function Shop() {
     next.delete('era');
     setParams(next, { replace: true });
   }, [params, selectedYear, setParams]);
+
+  useEffect(() => {
+    const correctGroup = getCategoryGroupForCategory(category);
+    if (!correctGroup || params.get('categoryGroup') === correctGroup) return;
+    const next = new URLSearchParams(params);
+    next.set('categoryGroup', correctGroup);
+    setParams(next, { replace: true });
+  }, [category, params, setParams]);
 
   const scrollToResults = ({ closeMobile = true } = {}) => {
     if (closeMobile) setMobileFiltersOpen(false);
@@ -624,10 +636,10 @@ export default function Shop() {
 
   const activeFilters = [];
   if (view !== 'all') {
-    const viewLabels = { new: 'New arrivals', featured: 'Featured picks', bestsellers: 'Best sellers', archive: 'Brand & heritage archive', sport: 'Sport & teams' };
+    const viewLabels = { new: 'New arrivals', featured: 'Featured picks', bestsellers: 'Featured picks', archive: 'Brand & heritage archive', sport: 'Sport & teams' };
     activeFilters.push({ key: 'view', value: view, label: viewLabels[view] || 'Collection view', def: 'all' });
   }
-  if (culture !== 'All') activeFilters.push({ key: 'culture', value: culture, label: `Culture / language: ${CULTURE_LABELS[culture] || culture}`, def: 'All' });
+  if (culture !== 'All') activeFilters.push({ key: 'culture', value: culture, label: `Catalogue browse tag: ${CULTURE_LABELS[culture] || culture}`, def: 'All' });
   if (selectedCultureSubcategoryInfo) activeFilters.push({ key: 'cultureSubcategory', value: selectedCultureSubcategory, label: `Culture Space subcategory: ${selectedCultureSubcategoryInfo.label}`, def: 'All' });
   if (categoryGroup !== 'All') activeFilters.push({ key: 'categoryGroup', value: categoryGroup, label: `Category: ${selectedGroup?.label || categoryGroup}`, def: 'All' });
   if (category !== 'All') activeFilters.push({ key: 'category', value: category, label: `Subcategory: ${category}`, def: 'All' });
@@ -681,7 +693,7 @@ export default function Shop() {
       : view === 'archive'
         ? `Brand & Heritage Archive${timeTitle ? ` · ${timeTitle}` : ''}`
         : [culture !== 'All' ? (CULTURE_LABELS[culture] || culture) : null, typeTitle, timeTitle].filter(Boolean).join(' · ')
-          || (view === 'new' ? 'New Arrivals' : view === 'featured' ? 'Featured Pieces' : view === 'bestsellers' ? 'Best Sellers' : 'Shop All');
+          || (view === 'new' ? 'New Arrivals' : (view === 'featured' || view === 'bestsellers') ? 'Featured Pieces' : 'Shop All');
 
   const categoryFilter = (
     <>
@@ -782,19 +794,29 @@ export default function Shop() {
               <p className="lead">
                 {view === 'sport'
                   ? 'Browse all explicitly sport-tagged clothing, accessories, equipment and fan goods across product types.'
-                  : 'Filter by culture, product group, sport, league, team or year.'}
+                  : 'Filter by catalogue browse tag, product group, sport, league, team or year.'}
               </p>
             </div>
           </div>
         </div>
       </div>
 
+      <div className="container shop-context-container">
+        <aside className="shop-cultural-context" aria-label="About product labels and sourcing">
+          <div>
+            <strong>Shop with context.</strong>
+            <p>Culture Space brings together heritage-inspired designs, licensed sportswear and selected archive listings. Catalogue browse tags are editorial product filters—not language-learning categories, proof of community authorship, authenticity or place of manufacture. Check each product page for the sourcing and availability details we have.</p>
+          </div>
+          <Link to="/discover">Explore the source-linked guide <span aria-hidden="true">↗</span></Link>
+        </aside>
+      </div>
+
       <div className="container">
         <div className="shop-layout">
           <aside className={`shop-sidebar ${mobileFiltersOpen ? 'open' : ''}`} aria-label="Shop filters">
             <div className="filter-block shop-culture-filter-block">
-              <div className="filter-title">Culture / language</div>
-              <p className="shop-filter-help">Choose a culture or language to reveal its product groups.</p>
+              <div className="filter-title">Catalogue browse tag</div>
+              <p className="shop-filter-help">A product filter only—not a language category or proof of maker, origin or authenticity.</p>
               <ul className="filter-list">
                 {sortedCultures.map((value) => {
                   const countLabel = facetCountLabel(counts, 'byCulture', value);
@@ -1038,7 +1060,6 @@ export default function Shop() {
                   { value: 'all', label: 'All products' },
                   { value: 'new', label: 'New arrivals' },
                   { value: 'featured', label: 'Featured picks' },
-                  { value: 'bestsellers', label: 'Best sellers' },
                   { value: 'archive', label: 'Brand & heritage archive' },
                   { value: 'men-clothing', label: 'Men’s clothing only', audience: 'Men' },
                   { value: 'women-clothing', label: 'Women’s clothing only', audience: 'Women' },
@@ -1157,10 +1178,11 @@ export default function Shop() {
               </div>
             )}
 
-            {culture !== 'All' && CULTURE_NOTES[culture] && (
+            {culture !== 'All' && (
               <div className="shop-culture-note">
-                <strong>{CULTURE_LABELS[culture] || culture}</strong>
-                <span>{CULTURE_NOTES[culture]}</span>
+                <strong>{CULTURE_LABELS[culture] || culture} · catalogue browse tag</strong>
+                <span>This product filter is separate from Learn’s language starters. It does not confirm the maker, place of manufacture, community association or authenticity.</span>
+                <Link to="/discover">Read source-linked context <span aria-hidden="true">↗</span></Link>
               </div>
             )}
 
@@ -1197,7 +1219,8 @@ export default function Shop() {
             {selectedEra !== 'All' && (
               <div className="shop-era-note">
                 <strong>Period focus: {ERA_LABELS[selectedEra] || selectedEra}</strong>
-                {ERA_NOTES[selectedEra] && <span>{ERA_NOTES[selectedEra]}</span>}
+                <span>This is a catalogue browse grouping, not a manufacture date or claim that the item comes from this historical period.</span>
+                <Link to="/discover#timeline">Read the source-linked timeline <span aria-hidden="true">↗</span></Link>
               </div>
             )}
 

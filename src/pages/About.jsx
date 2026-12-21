@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Newsletter from '../components/Newsletter.jsx';
+import HeritageIcon from '../components/HeritageIcon.jsx';
 
 export default function About() {
   return (
@@ -18,7 +19,7 @@ export default function About() {
             <p className="eyebrow">Our Story</p>
             <h1 className="display-xl">We bring the <br />roots forward.</h1>
             <p className="lead">
-              Culture Space is a South African platform celebrating culture, heritage and the stories behind the country. We exist to reconnect people with where they come from — and to make heritage something you can live, every day.
+              Culture Space is a South African platform for language starters, selected history, places, styles, events and activities—alongside clothing and stories. Discover is a curated guide, not the whole record; Learn is specifically for language practice.
             </p>
           </div>
         </div>
@@ -38,13 +39,13 @@ export default function About() {
               <p className="eyebrow">The Problem We're Solving</p>
               <h2 className="display-lg">Too many of us are drifting from our roots.</h2>
               <p>
-                South Africa is one of the most culturally rich countries in the world — 12 official languages, countless traditions, and stories carried through generations in beadwork, song, food, dress, ceremony and place. But in a fast-moving world, many young South Africans are losing touch with that heritage.
+                South Africa holds many languages, communities, landscapes and living traditions. Yet it can be hard to find a clear path between a short summary and the fuller story: information is scattered across archives, museums, community projects, research and event pages.
               </p>
               <p>
-                Languages go unspoken. Stories go untold. Craft traditions fade. The names and meanings behind our landmarks are forgotten. Culture becomes something we visit on Heritage Day instead of something we live.
+                Quick labels can flatten distinct histories into a single image. Festivals and events change dates. Product descriptions can suggest cultural meaning without showing who made an item or how that connection is known. These gaps make it harder to learn, participate and buy with confidence.
               </p>
               <p>
-                Culture Space was born to change that. We bring South African culture to the forefront — making it visible, accessible, and part of everyday life.
+                Culture Space is being built as a more useful starting point: approachable context, links to original sources, stories tied to places and eras, and clearer separation between our own products and third-party material. The guide is selective; it should open a trail, not claim to speak for every community.
               </p>
             </div>
           </div>
@@ -56,14 +57,25 @@ export default function About() {
           <div className="about-split">
             <div className="about-split-content">
               <p className="eyebrow">What We Do</p>
-              <h2 className="display-lg">Culture, made to be lived.</h2>
+              <h2 className="display-lg">Explore more than one kind of story.</h2>
               <p>
-                Culture Space is more than a store. It's a growing platform built around South African identity — the music, the clothing, the places, the languages, the tribes and the traditions that make us who we are.
+                Culture Space is a platform for selected South African heritage topics, language learning and shopping—not only a product catalogue. Discover covers history, places, local styles, events and cultural movements; Learn offers short language starters. Watch links to credited films and reports, including BMX and spinning, while the Journal holds longer stories.
               </p>
               <p>
-                We tell the stories behind the culture through visual storytelling. We create and curate heritage-inspired goods you can wear and use. We're building spaces to learn our languages and watch our stories on screen. Every part of Culture Space is designed to bring you closer to your roots.
+                Discover is curated and non-exhaustive: it does not cover every South African tradition, all African heritage or all activities. Its summaries link to named sources and make the limits of a short guide visible rather than presenting it as the whole record.
               </p>
-              <Link to="/shop" className="btn btn-primary">Explore the shop</Link>
+              <p>
+                Our shop brings together Culture Space designs, heritage-inspired goods, official sportswear and selected archive listings. Catalogue browse tags are editorial product filters—not language labels or proof of who made a piece, where it came from or how it was produced. Product pages show the source and availability details we have; archive listings remain enquiry-first where stock is not verified.
+              </p>
+              <p>
+                A website cannot replace family knowledge, elders, artists or community practitioners—and it cannot solve cultural disconnection by itself. We can make useful starting points easier to find, keep a path open to original sources, and invite people to learn, watch, explore and carry stories forward.
+              </p>
+              <div className="about-platform-actions">
+                <Link to="/discover" className="btn btn-primary">Explore selected Discover topics</Link>
+                <Link to="/learn" className="btn btn-outline">Learn a language</Link>
+                <Link to="/tv" className="btn btn-outline">Watch &amp; listen</Link>
+                <Link to="/shop?view=archive" className="btn btn-outline">Browse the archive</Link>
+              </div>
             </div>
             <div className="about-split-media">
               <img
@@ -85,17 +97,26 @@ export default function About() {
           </div>
           <div className="values-grid">
             <div className="value-card">
-              <span className="value-num">01</span>
+              <div className="value-card-top">
+                <span className="value-card-icon"><HeritageIcon type="living" size={34} /></span>
+                <span className="value-num">01</span>
+              </div>
               <h3>Heritage is alive</h3>
-              <p>We don't treat culture like a museum piece. South African heritage is living, evolving and meant to be worn, spoken, sung and shared every day.</p>
+              <p>Heritage is not frozen in a museum. South African languages, styles, music and community practices keep evolving through the people who wear, speak, sing and share them.</p>
             </div>
             <div className="value-card">
-              <span className="value-num">02</span>
-              <h3>Many cultures, one home</h3>
-              <p>South Africa's strength is in its diversity. We celebrate Zulu, Xhosa, Ndebele, Basotho, Tsonga, Venda, Pedi, Swati, Tswana, Khoi-San and all the cultures that shape this nation.</p>
+              <div className="value-card-top">
+                <span className="value-card-icon"><HeritageIcon type="community" size={34} /></span>
+                <span className="value-num">02</span>
+              </div>
+              <h3>Many roots, no single template</h3>
+              <p>South Africa’s communities, languages and creative movements have distinct histories and changing identities. We aim to name those differences, credit their sources and resist turning a living practice into one generic look.</p>
             </div>
             <div className="value-card">
-              <span className="value-num">03</span>
+              <div className="value-card-top">
+                <span className="value-card-icon"><HeritageIcon type="source" size={34} /></span>
+                <span className="value-num">03</span>
+              </div>
               <h3>Know your story</h3>
               <p>When you know the meaning behind a pattern, a phrase, a song or a place, it changes how you see yourself. We exist to help South Africans reconnect with that meaning.</p>
             </div>
@@ -110,26 +131,27 @@ export default function About() {
             <p className="eyebrow">Culture Space TV</p>
             <h2 className="display-lg">Our stories, on screen.</h2>
             <p>
-              Culture Space TV is where we bring South African heritage to life through visual storytelling. From landmark histories to local legends, from street culture to traditional ceremonies — we capture the stories behind the country.
+              Explore a watchlist of South African heritage films, museum footage and music stories made by independent publishers, broadcasters and heritage organisations.
             </p>
             <p>
-              Follow us on social media for the latest episodes, short documentaries and cultural stories from across South Africa.
+              This is a discovery guide, not an in-house video library: we have not verified a Culture Space-produced episode to feature yet. Every selection is labelled with its original maker and links back to its publisher.
             </p>
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 10 }}>
-              <a href="https://www.instagram.com/culturespacesa/" target="_blank" rel="noopener noreferrer" className="btn btn-primary"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg> Watch on Instagram</a>
-              <a href="https://www.facebook.com/culturespacesa/" target="_blank" rel="noopener noreferrer" className="btn btn-outline-light"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style={{flexShrink:0}}><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.49-3.92 3.78-3.92 1.1 0 2.24.2 2.24.2v2.47H15.2c-1.24 0-1.63.78-1.63 1.58v1.88h2.78l-.44 2.91h-2.34V20A10 10 0 0 0 22 12.06z"/></svg> Follow on Facebook</a>
+              <Link to="/tv" className="btn btn-primary">Browse the watchlist</Link>
+              <a href="https://www.instagram.com/culturespacesa/" target="_blank" rel="noopener noreferrer" className="btn btn-outline-light">Follow Culture Space</a>
             </div>
           </div>
-          <div className="tv-banner-media">
+          <Link className="tv-banner-media" to="/tv" aria-label="Explore the third-party heritage video watchlist">
             <img
               src="/images/sa-music-heritage.jpg"
-              alt="A South African music performance and its instruments"
+              alt="A collection of instruments and recordings representing South African music"
               loading="lazy"
             />
-            <div className="tv-play" aria-hidden="true">
+            <span className="tv-play" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M8 5l12 7-12 7z"/></svg>
-            </div>
-          </div>
+              <span>Explore videos</span>
+            </span>
+          </Link>
         </div>
       </section>
 
@@ -145,18 +167,18 @@ export default function About() {
               />
             </div>
             <div className="about-split-content">
-              <p className="eyebrow">Culture Space Learn</p>
-              <h2 className="display-lg">Learn the language. <br />Keep the culture.</h2>
+              <p className="eyebrow">Learn · South African language starters</p>
+              <h2 className="display-lg">Learn a language, one phrase at a time.</h2>
               <p>
-                Language is one of the most powerful carriers of culture. When a language fades, stories, humour, wisdom and ways of seeing the world fade with it.
+                Language carries stories, humour, wisdom and ways of seeing the world. When a language fades, those parts of community life can fade with it.
               </p>
               <p>
-                Culture Space Learn is our upcoming education platform — built to help South Africans reconnect with indigenous languages and cultural knowledge through simple, beautiful lessons. From everyday isiZulu and isiXhosa phrases to Sesotho, Sepedi and beyond.
+                We currently offer short greeting guides in five of South Africa’s twelve official languages: isiZulu, isiXhosa, Sesotho, Setswana and Sesotho sa Leboa. Each links to the free UNISA Open lesson it draws from; the Discover guide names all twelve official languages without treating language as a proxy for identity.
               </p>
               <p>
-                <strong style={{ color: 'var(--ink)' }}>Coming soon.</strong> Join our newsletter to be the first to know when we launch.
+                These are starter guides rather than a complete course. Choose a language, try a quick check, and explore the source lesson for more.
               </p>
-              <a href="#newsletter-signup" className="btn btn-outline" onClick={(e) => { e.preventDefault(); document.querySelector('.newsletter')?.scrollIntoView({ behavior: 'smooth' }); }}>Get launch updates</a>
+              <Link to="/learn" className="btn btn-outline">Start a language lesson</Link>
             </div>
           </div>
         </div>
@@ -166,8 +188,8 @@ export default function About() {
         <div className="container">
           <div className="section-heading center">
             <p className="eyebrow eyebrow-center">Join the Movement</p>
-            <h2 className="display-lg">The culture is yours. Carry it.</h2>
-            <p className="lead">Follow the journey, shop the collection, and be part of a community that celebrates South African heritage every day.</p>
+            <h2 className="display-lg">Discover stories. Learn languages. Carry heritage forward.</h2>
+            <p className="lead">Explore the selected guide, try a language starter, follow credited stories and shop the collection.</p>
             <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap', marginTop: 28 }}>
               <Link to="/shop" className="btn btn-primary">Shop the collection</Link>
               <a href="https://www.instagram.com/culturespacesa/" target="_blank" rel="noopener noreferrer" className="btn btn-outline"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flexShrink:0}}><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg> Follow @culturespacesa</a>

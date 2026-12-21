@@ -52,9 +52,24 @@ export default function StoryDetail() {
           {story.body.map((para, i) => (
             <p key={i}>{para}</p>
           ))}
-          <div style={{ marginTop: 48, paddingTop: 28, borderTop: '1px solid rgba(26,22,18,0.12)', display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
+          {story.sources?.length > 0 && (
+            <aside className="story-sources" aria-labelledby="story-sources-title">
+              <p className="eyebrow">Read beyond this summary</p>
+              <h2 id="story-sources-title">Sources &amp; further reading</h2>
+              <p>These named publishers provide the fuller accounts. Culture Space’s story is a selective introduction, not a substitute for them.</p>
+              <ul>
+                {story.sources.map((source) => (
+                  <li key={source.href}>
+                    <a href={source.href} target="_blank" rel="noopener noreferrer">{source.label}<span aria-hidden="true"> ↗</span></a>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )}
+          <div className="story-detail-actions">
             <Link to="/stories" className="link-arrow">Back to the Journal</Link>
-            <Link to="/shop" className="btn btn-primary btn-sm">Shop the culture</Link>
+            <Link to="/discover" className="btn btn-outline btn-sm">Explore selected heritage &amp; activities</Link>
+            <Link to="/shop?view=archive" className="btn btn-primary btn-sm">Browse the heritage archive</Link>
           </div>
         </div>
       </div>

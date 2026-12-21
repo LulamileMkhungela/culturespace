@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getProductById, getRelatedProducts, CULTURE_LABELS, ERA_LABELS, AUDIENCE_LABELS, getAudienceCategory } from '../data/products.js';
 import { getProductSportType, getProductTeams, getProductYear } from '../data/catalog-facets.js';
-import { CULTURE_NOTES, ERA_NOTES } from '../data/cultureNotes.js';
 import { useCart } from '../context/CartContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
+import { WHATSAPP_NUMBER, SITE } from '../config.js';
 import { formatDate, formatPrice, DELIVERY_FEE, FREE_DELIVERY_THRESHOLD } from '../utils/format.js';
 import { getWhatsAppProductUrl } from '../utils/whatsapp.js';
 import ProductCard from '../components/ProductCard.jsx';
@@ -79,8 +79,13 @@ export default function ProductDetail() {
     });
   };
 
-  const whatsappUrl = getWhatsAppProductUrl(product);
+  const whatsappEnabled = Boolean(WHATSAPP_NUMBER);
+  const whatsappUrl = whatsappEnabled ? getWhatsAppProductUrl(product) : '';
   const isSourceOnRequest = !!product.sourceOnRequest;
+  const stockVerified = Boolean(product.stockVerifiedAt && product.stockSourceUrl);
+  const inquirySubject = encodeURIComponent(`Product enquiry: ${product.name}`);
+  const inquiryBody = encodeURIComponent(`Hi Culture Space,\n\nPlease tell me more about this product listing: ${product.name} (product ID: ${product.id}). Please confirm current availability and any sourcing details before sale.\n\nThank you.`);
+  const emailInquiryUrl = `mailto:${SITE.email}?subject=${inquirySubject}&body=${inquiryBody}`;
   const audienceFilter = (product.audience || '').startsWith('Kids') ? 'Kids' : product.audience;
   const audienceParams = new URLSearchParams({ audience: audienceFilter, culture: product.culture });
   const audienceCategory = getAudienceCategory('All', [audienceFilter]);
@@ -136,7 +141,7 @@ export default function ProductDetail() {
 
           <div className="pdp-info">
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
-              <span className="pdp-culture" style={{ marginBottom: 0 }}>{CULTURE_LABELS[product.culture] || product.culture}</span>
+              <span className="pdp-culture" aria-label={`Catalogue browse tag: ${CULTURE_LABELS[product.culture] || product.culture}`} style={{ marginBottom: 0 }}>{CULTURE_LABELS[product.culture] || product.culture}</span>
               {product.era && (
                 <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-muted)', background: '#F0E8DB', padding: '6px 10px', borderRadius: 2 }}>
                   {ERA_LABELS[product.era] || product.era}
@@ -163,8 +168,14 @@ export default function ProductDetail() {
                   {product.compareAtPrice && <span className="pdp-price-compare">{formatPrice(product.compareAtPrice)}</span>}
                 </>
               )}
-              <span className="pdp-stock">
-                {product.sourceOnRequest ? 'Availability on request' : product.inStock ? '● In stock' : 'Out of stock'}
+              <span className="pdp-stock" style={!stockVerified && product.inStock && !isSourceOnRequest ? { color: 'var(--ink-muted)' } : undefined}>
+                {product.sourceOnRequest
+                  ? 'Availability on request'
+                  : !product.inStock
+                    ? 'Out of stock'
+                    : stockVerified
+                      ? 'Retailer availability checked'
+                      : 'Listed as available · confirm current stock'}
               </span>
             </div>
             {product.stockVerifiedAt && (
@@ -180,7 +191,7 @@ export default function ProductDetail() {
 
             <div className="pdp-meta-links">
               {product.brand && <Link to={brandShopUrl} className="pdp-meta-link"><strong>Brand archive:</strong> {product.brand}</Link>}
-              <Link to={`/shop?culture=${encodeURIComponent(product.culture)}`} className="pdp-meta-link"><strong>Culture / Language:</strong> {CULTURE_LABELS[product.culture] || product.culture}</Link>
+              <Link to={`/shop?culture=${encodeURIComponent(product.culture)}`} className="pdp-meta-link"><strong>Catalogue browse tag:</strong> {CULTURE_LABELS[product.culture] || product.culture}</Link>
               <Link to={`/shop?era=${encodeURIComponent(product.era)}`} className="pdp-meta-link"><strong>Period:</strong> {ERA_LABELS[product.era] || product.era}</Link>
               {exactYear && <Link to={`/shop?year=${encodeURIComponent(exactYear)}`} className="pdp-meta-link"><strong>{product.season ? 'Season' : product.yearLabel || 'Exact year'}:</strong> {product.season || exactYear}</Link>}
               <Link to={`/shop?category=${encodeURIComponent(product.category)}`} className="pdp-meta-link"><strong>Type:</strong> {product.category}</Link>
@@ -196,25 +207,40 @@ export default function ProductDetail() {
 
             <p className="pdp-desc">{product.description}</p>
 
-            <div style={{ background: '#FBF8F3', border: '1px solid rgba(26,22,18,0.1)', borderRadius: 2, padding: '16px 18px', marginBottom: 20 }}>
-              <p style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ochre)', marginBottom: 10 }}>Culture &amp; heritage connection</p>
-              <div style={{ display: 'grid', gap: 10, fontSize: 13, lineHeight: 1.75, color: 'var(--ink-soft)' }}>
-                <p style={{ margin: 0 }}>
-                  <strong style={{ color: 'var(--ink)' }}>{CULTURE_LABELS[product.culture] || product.culture}:</strong>{' '}
-                  {CULTURE_NOTES[product.culture] || 'A South African culture and heritage story carried into everyday life.'}
-                </p>
-                <p style={{ margin: 0 }}>
-                  <strong style={{ color: 'var(--ink)' }}>{ERA_LABELS[product.era] || product.era}:</strong>{' '}
-                  {ERA_NOTES[product.era] || 'A moment in South African style and heritage.'}
-                </p>
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--ink-muted)' }}>
-                  Want to go deeper?{' '}
-                  <Link to="/stories" style={{ color: 'var(--clay)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Read Culture Space stories</Link>
-                  {' '}or{' '}
-                  <Link to={`/shop?culture=${encodeURIComponent(product.culture)}`} style={{ color: 'var(--clay)', textDecoration: 'underline', textUnderlineOffset: 3 }}>shop more from this culture</Link>.
-                </p>
+            <section className="pdp-culture-context" aria-labelledby="pdp-culture-context-title">
+              <p className="pdp-context-kicker">Product information · editorial context</p>
+              <h2 id="pdp-culture-context-title">What this listing tells you—and what it doesn’t.</h2>
+              <dl className="pdp-context-facts">
+                <div>
+                  <dt>Catalogue browse tag</dt>
+                  <dd>{CULTURE_LABELS[product.culture] || product.culture}</dd>
+                </div>
+                <div>
+                  <dt>Editorial period tag</dt>
+                  <dd>{ERA_LABELS[product.era] || product.era} <span>· A browse filter, not a manufacture date.</span></dd>
+                </div>
+                <div>
+                  <dt>Brand listed</dt>
+                  <dd>{product.brand || 'Not specified in this listing'}</dd>
+                </div>
+                <div>
+                  <dt>Availability reference</dt>
+                  <dd>
+                    {product.stockSourceUrl ? (
+                      <a href={product.stockSourceUrl} target="_blank" rel="noopener noreferrer">{product.stockSourceName || 'Open retailer listing'} ↗</a>
+                    ) : 'No external retailer reference is attached to this listing.'}
+                  </dd>
+                </div>
+              </dl>
+              <p className="pdp-context-caveat">
+                A catalogue browse tag is an editorial product filter—not a language-learning label or proof of community authorship, place of manufacture, authenticity or provenance. Maker and cultural-provenance details are not recorded here unless a product listing explicitly says otherwise. Live stock is retailer-verified only where a dated source is shown; other availability labels are catalogue listings and may not reflect current inventory. Confirm availability and origin before purchase if they matter to you.
+              </p>
+              <div className="pdp-context-links">
+                <Link to="/discover#timeline">Explore source-linked history <span aria-hidden="true">↗</span></Link>
+                <Link to="/discover#kasi-styles">Explore living styles <span aria-hidden="true">↗</span></Link>
+                <Link to="/stories">Read the Journal <span aria-hidden="true">↗</span></Link>
               </div>
-            </div>
+            </section>
 
             {product.sizes && product.sizes.length > 0 && (
               <div className="pdp-option">
@@ -267,9 +293,15 @@ export default function ProductDetail() {
                   <strong style={{ color: 'var(--ink)' }}>{product.sourceOnRequestTitle || 'Heritage archive / availability on request.'}</strong>{' '}
                   {product.sourceOnRequestNote || 'This listing is included for its connection to South African style history; it is not a confirmed in-stock offer. We will confirm sourcing, authenticity, price and delivery with you before any sale. Brand names are used for identification and remain the property of their respective owners.'}
                 </div>
-                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ width: '100%' }}>
-                  Enquire on WhatsApp
-                </a>
+                {whatsappEnabled ? (
+                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ width: '100%' }}>
+                    Enquire on WhatsApp
+                  </a>
+                ) : (
+                  <a href={emailInquiryUrl} className="btn btn-primary" style={{ width: '100%' }}>
+                    Enquire by email
+                  </a>
+                )}
               </div>
             ) : (
               <div className="pdp-qty-row">
@@ -297,22 +329,19 @@ export default function ProductDetail() {
                 </svg>
                 {saved ? 'Saved for later' : 'Save for later'}
               </button>
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-outline btn-sm"
-                style={{ flex: 1, borderColor: '#2f7a4f', color: '#2f7a4f' }}
-              >
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                  <path d="M17.5 14.3c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6 0-.2-.7-1.7-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.1 3.1 1.3 3.3c.2.2 2.2 3.4 5.4 4.7.8.3 1.4.5 1.8.7.8.2 1.5.2 2 .1.6-.1 1.8-.7 2.1-1.5.3-.7.3-1.3.2-1.5-.1-.1-.3-.2-.6-.4zM12.1 21h-.1c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-3.9 1 1-3.8-.2-.4A9 9 0 1 1 12.1 21zm7.7-16.6A10.8 10.8 0 0 0 12.2 1C6.2 1 1.3 5.9 1.3 11.9c0 1.9.5 3.8 1.5 5.5L1.2 23l5.8-1.5a10.9 10.9 0 0 0 5.1 1.3h.1c6 0 10.9-4.9 10.9-10.9 0-2.9-1.1-5.6-3.2-7.7z"/>
-                </svg>
-                {isSourceOnRequest ? 'Ask on WhatsApp' : 'Order on WhatsApp'}
-              </a>
+              {whatsappEnabled ? (
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm" style={{ flex: 1, borderColor: '#2f7a4f', color: '#2f7a4f' }}>
+                  {isSourceOnRequest ? 'Ask on WhatsApp' : 'Order on WhatsApp'}
+                </a>
+              ) : (
+                <a href={emailInquiryUrl} className="btn btn-outline btn-sm" style={{ flex: 1 }}>
+                  Ask by email
+                </a>
+              )}
             </div>
 
             <p style={{ fontSize: 13, color: 'var(--ink-muted)', marginBottom: 8, lineHeight: 1.7 }}>
-              Secure checkout with <strong style={{ color: 'var(--ink-soft)' }}>Yoco</strong> · Cash on delivery available · WhatsApp orders welcome · Free delivery over {formatPrice(FREE_DELIVERY_THRESHOLD)}
+              Payment methods are shown at checkout · Cash on delivery available · {whatsappEnabled ? 'WhatsApp orders welcome' : 'Email enquiries welcome'} · Free delivery over {formatPrice(FREE_DELIVERY_THRESHOLD)}
             </p>
 
             <div className="pdp-perks">
@@ -322,17 +351,18 @@ export default function ProductDetail() {
               </div>
               <div className="pdp-perk">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
-                <span><strong>Secure payment.</strong> Pay with card via Yoco, cash on delivery, or complete your order on WhatsApp.</span>
+                <span><strong>Payment options.</strong> Card payment is offered when Yoco is configured; cash on delivery is available. {whatsappEnabled ? 'WhatsApp orders are also welcome.' : 'Email us if you need help with a product enquiry.'}</span>
               </div>
               <div className="pdp-perk">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="m8 12 3 3 7-7"/></svg>
-                <span><strong>Rooted in culture.</strong> Every piece celebrates South African heritage.</span>
+                <span><strong>Buy with context.</strong> Check the item’s design notes, listed brand, sourcing details and current availability before ordering.</span>
               </div>
             </div>
 
             <div className="pdp-accordions">
-              <Accordion title="The Story" defaultOpen={true}>
+              <Accordion title="Product story (editorial)" defaultOpen={true}>
                 <p>{product.story}</p>
+                <p className="pdp-story-note">This is Culture Space’s editorial description of the design. It does not, by itself, verify the product’s maker, historical use or cultural provenance.</p>
               </Accordion>
               <Accordion title="Materials & Care">
                 <p><strong>Materials:</strong> {product.materials}</p>
@@ -341,7 +371,9 @@ export default function ProductDetail() {
               <Accordion title="Delivery & Returns">
                 <p><strong>Delivery:</strong> Nationwide delivery across South Africa. Orders are processed within 1–2 working days. Standard delivery takes 2–5 working days depending on location. Delivery is R{DELIVERY_FEE}, or free on orders over R{FREE_DELIVERY_THRESHOLD.toLocaleString('en-ZA')}.</p>
                 <p style={{ marginTop: 10 }}><strong>Cash on delivery:</strong> Available on eligible orders. Please have the correct amount ready when your order arrives.</p>
-                <p style={{ marginTop: 10 }}><strong>WhatsApp orders:</strong> You can also place your order via WhatsApp and our team will confirm availability, payment and delivery.</p>
+                {whatsappEnabled
+                  ? <p style={{ marginTop: 10 }}><strong>WhatsApp orders:</strong> You can also place your order via WhatsApp and our team will confirm availability, payment and delivery.</p>
+                  : <p style={{ marginTop: 10 }}><strong>Product enquiries:</strong> WhatsApp ordering is being set up; use the email enquiry link on this page and we’ll confirm availability, price and delivery details.</p>}
                 <p style={{ marginTop: 10 }}><strong>Returns:</strong> If something isn't right, contact us within 7 days of delivery and we'll make a plan. Items must be unused and in original condition.</p>
               </Accordion>
             </div>
@@ -354,7 +386,7 @@ export default function ProductDetail() {
               <div className="section-heading-row">
                 <div>
                   <p className="eyebrow">You may also like</p>
-                  <h2 className="display-lg">More from the culture.</h2>
+                  <h2 className="display-lg">More in this collection.</h2>
                 </div>
                 <Link to={`/shop?category=${encodeURIComponent(product.category)}`} className="link-arrow">View more</Link>
               </div>

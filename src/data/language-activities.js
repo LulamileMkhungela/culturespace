@@ -1,0 +1,280 @@
+export const LANGUAGE_ACTIVITY_MODES = {
+  play: {
+    label: 'Play',
+    icon: 'sport',
+    image: '/images/sa-language-cards.jpg',
+    imageAlt: 'Illustrative picture cards for a language game.',
+  },
+  make: {
+    label: 'Make',
+    icon: 'design',
+    image: '/images/sa-craft-maker.jpg',
+    imageAlt: 'Illustrative maker working at a craft table.',
+  },
+  share: {
+    label: 'Share',
+    icon: 'community',
+    image: '/images/learn-greeting-conversation.jpg',
+    imageAlt: 'Illustrative conversation between two people in a neighbourhood courtyard.',
+  },
+  perform: {
+    label: 'Perform',
+    icon: 'performance',
+    image: '/images/sa-music-heritage.jpg',
+    imageAlt: 'Illustrative microphone and drum beside a record.',
+  },
+};
+
+export const LANGUAGE_ACTIVITY_SOURCES = {
+  digiHeritage: {
+    label: 'DigiHeritage · Play, Preserve, Share',
+    href: 'https://github.com/LulamileMkhungela/DigiHeritage#-play-every-day-phase-2',
+  },
+  digiHeritageContent: {
+    label: 'DigiHeritage · Content disclaimer',
+    href: 'https://github.com/LulamileMkhungela/DigiHeritage#%EF%B8%8F-content-disclaimer',
+  },
+  digiHeritageEthics: {
+    label: 'DigiHeritage · Data governance, consent and access levels',
+    href: 'https://github.com/LulamileMkhungela/DigiHeritage/blob/main/docs/04-data-governance-ethics.md',
+  },
+  zulu: {
+    label: 'South African History Online · Zulu',
+    href: 'https://sahistory.org.za/article/zulu',
+  },
+  xhosa: {
+    label: 'South African History Online · Xhosa',
+    href: 'https://sahistory.org.za/article/xhosa',
+  },
+  sesotho: {
+    label: 'South African History Online · Sotho (South Sotho or Basotho)',
+    href: 'https://sahistory.org.za/article/sotho-south-sotho-or-basotho',
+  },
+  setswana: {
+    label: 'South African History Online · Tswana',
+    href: 'https://sahistory.org.za/article/tswana',
+  },
+  setswanaFolkloricFestival: {
+    label: 'Free State Department of Sport, Arts, Culture and Recreation · Folkloric Arts Festival (2025)',
+    href: 'https://www.sacr.fs.gov.za/?p=5804',
+  },
+  pedi: {
+    label: 'South African History Online · Pedi',
+    href: 'https://sahistory.org.za/article/pedi',
+  },
+  mantlwane: {
+    label: 'University of Pretoria · Mantlwane and Sepedi language learning (2026)',
+    href: 'https://repository.up.ac.za/items/71c97d6a-875c-4f9d-9e84-e4edde2ab2a8',
+  },
+};
+
+export const LANGUAGE_ACTIVITY_SCOPE_NOTE = 'These are small learner prompts, not instructions for cultural or ceremonial practice. Work with fluent speakers; words, varieties and meanings can differ by person and place. Ask before recording or sharing anyone’s words, and leave private or restricted knowledge out.';
+
+/** Source-backed learner prompts for the five language starters currently on Learn. */
+export const LANGUAGE_ACTIVITY_PATHWAYS = {
+  isizulu: {
+    contextNote: 'South African History Online describes storytelling, praise-poems and proverbs in Zulu oral tradition. These prompts use learner-created material and do not treat one source as a complete account of isiZulu-speaking communities.',
+    activities: [
+      {
+        id: 'phrase-card-relay',
+        mode: 'play',
+        title: 'Phrase-card relay',
+        cardPrompt: 'Order three phrase cards, then act out both sides.',
+        description: 'Write Sawubona!, Unjani? and Ngikhona. on three cards. Shuffle, order the exchange and act out both sides. The linked starter distinguishes its greeting for one person from a greeting for more than one.',
+        sourceNote: 'Use the forms and meanings from this UNISA Open starter; check any extra forms with a fluent speaker.',
+        sources: [],
+      },
+      {
+        id: 'original-story-strip',
+        mode: 'make',
+        title: 'A small, original story strip',
+        cardPrompt: 'Draw a three-frame story about an ordinary day.',
+        description: 'Draw three frames for a story you invent about an ordinary day. Label each frame with words checked by a fluent isiZulu speaker. Keep private family or community material out unless the people who own it invite you to use it.',
+        sourceNote: 'South African History Online describes storytelling, praise-poems and proverbs among forms through which Zulu folklore is transmitted.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.zulu],
+      },
+      {
+        id: 'saying-with-setting',
+        mode: 'share',
+        title: 'A saying, with its setting',
+        cardPrompt: 'Ask a willing speaker about a saying and its setting.',
+        description: 'Ask a willing speaker whether they would like to share a proverb or everyday expression. Note only the wording and context they approve; compare notes rather than deciding whose version is “correct.” Ask before recording or forwarding it.',
+        sourceNote: 'Proverbs are one of the oral forms named in South African History Online’s Zulu overview.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.zulu],
+      },
+      {
+        id: 'tell-pause-invite',
+        mode: 'perform',
+        title: 'Tell, pause, invite',
+        cardPrompt: 'Tell your own short story; invite a new ending.',
+        description: 'Tell a 30-second, learner-created story in isiZulu. Pause so a partner can ask a question or suggest another ending. This is practice with your own story—not an invitation to imitate a named praise-poet or a community performance.',
+        sourceNote: 'South African History Online documents storytelling and praise-poem recitation as parts of Zulu oral tradition.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.zulu],
+      },
+    ],
+  },
+  isixhosa: {
+    contextNote: 'South African History Online names intsomi (folktales), proverbs and isibongo (praise poems) among isiXhosa verbal-expression forms, and describes click letters. A story can have different tellings; follow the speaker’s preferred words and context.',
+    activities: [
+      {
+        id: 'intsomi-sequence',
+        mode: 'play',
+        title: 'Intsomi picture sequence',
+        cardPrompt: 'Build an original story from three picture cards.',
+        description: 'Use three picture cards to build an original, everyday story. One learner orders the pictures; another adds a short isiXhosa line for each scene, using words from the linked starter or checked with a speaker.',
+        sourceNote: 'The activity practises the storytelling form called intsomi in South African History Online’s Xhosa overview; make your own story rather than presenting it as a traditional tale.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.xhosa],
+      },
+      {
+        id: 'click-letter-listening-card',
+        mode: 'make',
+        title: 'Click-letter listening card',
+        cardPrompt: 'Highlight c, q or x in a checked lesson word.',
+        description: 'Choose a word from the linked isiXhosa lesson. Make a small card that highlights c, q or x when one appears, then practise with pronunciation audio from a reliable learning resource, if available, or a fluent speaker—not by guessing an English sound.',
+        sourceNote: 'South African History Online notes the click consonants represented in isiXhosa writing by c, q and x.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.xhosa],
+      },
+      {
+        id: 'story-version-notes',
+        mode: 'share',
+        title: 'Story-version notes',
+        cardPrompt: 'Compare story versions—with permission to share.',
+        description: 'Invite a speaker to share an intsomi or another story they choose. Write down only what they want shared, ask permission before recording, and note that another person may tell it differently.',
+        sourceNote: 'South African History Online identifies intsomi, proverbs and isibongo as distinct Xhosa forms of verbal expression.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.xhosa],
+      },
+      {
+        id: 'two-voice-scene',
+        mode: 'perform',
+        title: 'A two-voice scene',
+        cardPrompt: 'Perform a learner-written scene in two voices.',
+        description: 'Write a short, original scene in isiXhosa and perform it as narrator and character. Use the linked lesson for a phrase, then invite a speaker to review your wording. Do not label your own scene as a community tradition.',
+        sourceNote: 'The source describes dramatic and creative oral expression in isiXhosa; this prompt is a learner-made exercise.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.xhosa],
+      },
+    ],
+  },
+  sesotho: {
+    contextNote: 'The Sesotho starter is labelled Southern Sotho. South African History Online describes Sesotho as rich in proverbs, idioms and forms of address, while also noting language variation. Ask people how they prefer to be addressed and which words fit their context.',
+    activities: [
+      {
+        id: 'greeting-role-cards',
+        mode: 'play',
+        title: 'Greeting and reply role cards',
+        cardPrompt: 'Make two-person cards from a greeting and reply.',
+        description: 'Use Dumelang! and Le kae? from the linked lesson to make short, two-person dialogue cards. Choose familiar situations, then ask a fluent speaker whether the form of address and level of respect sound right for that situation.',
+        sourceNote: 'The lesson explains its greeting and respectful/plural forms; South African History Online also discusses Sesotho forms of address for elders.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.sesotho],
+      },
+      {
+        id: 'proverb-page',
+        mode: 'make',
+        title: 'A proverb page',
+        cardPrompt: 'Illustrate a proverb and the moment it belongs to.',
+        description: 'Choose a proverb from an open source or from someone who wants to share one. Add your own illustration and a note about the situation in which the speaker says it. Credit the source; do not invent a line and label it traditional.',
+        sourceNote: 'South African History Online notes the place of proverbs and idioms in Sesotho language and literature.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.sesotho],
+      },
+      {
+        id: 'meaning-in-context-swap',
+        mode: 'share',
+        title: 'Meaning-in-context swap',
+        cardPrompt: 'Compare how two speakers understand one saying.',
+        description: 'Ask two willing speakers how they understand one proverb or idiom. Keep each person’s wording and context beside their explanation; differences are information, not mistakes to erase.',
+        sourceNote: 'The source describes Sesotho proverbs, idioms and special forms of address; it does not claim that all speakers use them identically.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.sesotho],
+      },
+      {
+        id: 'proverb-mini-scene',
+        mode: 'perform',
+        title: 'One proverb, two readings',
+        cardPrompt: 'Create a short scene around a sourced proverb.',
+        description: 'With a proverb from an open source or shared with permission, make a brief everyday scene that explores its meaning. Introduce the scene in Sesotho and identify the speaker or text; avoid private or restricted material.',
+        sourceNote: 'South African History Online describes Sesotho oral literature and proverbs; use a source or speaker you can credit.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.sesotho],
+      },
+    ],
+  },
+  setswana: {
+    contextNote: 'The Free State Department’s 2025 Folkloric Arts Festival account is a specific programme developed with the Royal House of Barolong boSeleka in Thaba Nchu. It described Setswana through music, dance, storytelling and food; it is one programme, not a template for all Batswana or Setswana speakers.',
+    activities: [
+      {
+        id: 'setswana-phrase-ladder',
+        mode: 'play',
+        title: 'A three-card phrase ladder',
+        cardPrompt: 'Arrange three phrases into a greeting exchange.',
+        description: 'Arrange Ahee!, Le kae? and Ke teng. into a short exchange. Take turns prompting and replying, then check the lesson’s singular/plural greeting note before changing who you address.',
+        sourceNote: 'The linked UNISA Open starter provides these phrases and explains its greeting forms.',
+        sources: [],
+      },
+      {
+        id: 'setswana-programme-card',
+        mode: 'make',
+        title: 'Make an arts-day programme card',
+        cardPrompt: 'Design a bilingual card for your group’s arts day.',
+        description: 'Create a bilingual card for an arts day imagined by your group. Add only activities the people planning it choose—perhaps a story, song, craft or food—and check the Setswana wording with a speaker.',
+        sourceNote: 'A 2025 Free State government account describes music, dance, storytelling and food in the specific Folkloric Arts Festival programme at Thaba Nchu.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.setswanaFolkloricFestival],
+      },
+      {
+        id: 'setswana-local-word-swap',
+        mode: 'share',
+        title: 'Swap a local invitation',
+        cardPrompt: 'Invite someone to share an everyday activity.',
+        description: 'Ask someone to choose an everyday activity they enjoy with others and show you how they would invite a friend in Setswana. Note their own words and context; get permission before recording or sharing them.',
+        sourceNote: 'South African History Online discusses song, dance and shared work in Tswana contexts; this prompt asks the speaker to choose what is relevant to them.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.setswana],
+      },
+      {
+        id: 'setswana-mini-host',
+        mode: 'perform',
+        title: 'Host a one-minute mini-show',
+        cardPrompt: 'Host a one-minute show your group planned.',
+        description: 'Present your group’s arts-day card in Setswana: greet the audience, invite them in and introduce one activity the group chose. Ask a fluent speaker to review your script before performing it for others.',
+        sourceNote: 'The Thaba Nchu festival is a dated example of public Setswana-language arts programming, not a complete account of the culture.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.setswanaFolkloricFestival],
+      },
+    ],
+  },
+  'sesotho-sa-leboa': {
+    contextNote: 'The UNISA starter is labelled Northern Sotho. South African History Online discusses the sometimes-confused labels Northern Sotho/Sesotho sa Leboa and Sepedi/Pedi. Use a speaker’s preferred language or variety name; the cited Mantlwane study focuses specifically on Sepedi classroom learning.',
+    activities: [
+      {
+        id: 'mantlwane-story-world',
+        mode: 'play',
+        title: 'Mantlwane-inspired story-world',
+        cardPrompt: 'Build a story-world and swap learner-chosen roles.',
+        description: 'With paper, blocks or safe recycled materials, build a fictional everyday place together. Let learners choose roles, name the objects in the variety they are learning, and narrate a scene; pause to negotiate vocabulary and swap roles.',
+        sourceNote: 'A 2026 University of Pretoria study explores collaborative role-play and storytelling for Sepedi Foundation Phase learning. This is an adaptation, not a claim that every community plays Mantlwane the same way.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.mantlwane],
+      },
+      {
+        id: 'sesotho-sa-leboa-picture-words',
+        mode: 'make',
+        title: 'A picture-word set',
+        cardPrompt: 'Draw everyday objects; match checked words to pictures.',
+        description: 'Draw a few everyday objects from your own surroundings. Label them with words from the linked lesson after checking with a fluent speaker, then use the cards for a quick picture-and-word match.',
+        sourceNote: 'The cited Sepedi classroom research links collaborative, experiential play with vocabulary development; DigiHeritage’s README also describes picture-word matching as a learning idea.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.mantlwane, LANGUAGE_ACTIVITY_SOURCES.digiHeritage],
+      },
+      {
+        id: 'variety-notebook',
+        mode: 'share',
+        title: 'A variety notebook',
+        cardPrompt: 'Compare speaker-chosen words and preferred labels.',
+        description: 'Ask two speakers how they name one ordinary object or place. Record each person’s preferred language/variety label and context; share the notes only with permission, and do not merge differences into one “correct” answer.',
+        sourceNote: 'South African History Online discusses distinctions and naming around Northern Sotho and Sepedi/Pedi; the people you learn from should guide the label.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.pedi],
+      },
+      {
+        id: 'performance-listening-note',
+        mode: 'perform',
+        title: 'Introduce a performance you heard',
+        cardPrompt: 'Introduce a performance without imitating it.',
+        description: 'After a performance shared for learning, give a short spoken introduction in the variety you are practising: name the source, say what you noticed and invite a correction. Describe the work rather than imitating or recording the performers.',
+        sourceNote: 'South African History Online documents Pedi music and performance, including kiba; name a specific work and its context rather than treating one style as all Northern Sotho music.',
+        sources: [LANGUAGE_ACTIVITY_SOURCES.pedi],
+      },
+    ],
+  },
+};

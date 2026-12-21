@@ -34,6 +34,7 @@ export default function Stories() {
                   <span className="cat">{featured.category}</span>
                   <span>{formatDate(featured.date)}</span>
                   <span>{featured.readTime}</span>
+                  <span>{featured.sources?.length || 0} sources</span>
                 </div>
                 <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-muted)', marginBottom: 14 }}>Featured story</p>
                 <h2 className="display-md" style={{ marginBottom: 16 }}>
@@ -54,6 +55,7 @@ export default function Stories() {
                 <div className="story-card-meta">
                   <span className="cat">{s.category}</span>
                   <span>{formatDate(s.date)}</span>
+                  <span>{s.sources?.length || 0} sources</span>
                 </div>
                 <h3><Link to={`/stories/${s.id}`}>{s.title}</Link></h3>
                 <p>{s.excerpt}</p>

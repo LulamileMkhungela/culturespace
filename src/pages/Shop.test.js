@@ -3,11 +3,16 @@ import assert from 'node:assert/strict';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Simulate } from 'react-dom/test-utils';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { Window } from 'happy-dom';
 import { createServer } from 'vite';
 import { CULTURAL_TIMELINE_OPTIONS } from '../data/culture-space-subcategories.js';
 import { CULTURE_LABELS, CULTURES, PRODUCTS } from '../data/products.js';
+
+function LocationProbe() {
+  const location = useLocation();
+  return React.createElement('output', { 'data-testid': 'router-location' }, `${location.pathname}${location.search}`);
+}
 
 test('Shop defaults to 2026 with cultural periods, era-aware years and nested sport filters', async () => {
   const win = new Window({ url: 'http://localhost/shop' });
@@ -64,7 +69,12 @@ test('Shop defaults to 2026 with cultural periods, era-aware years and nested sp
           initialEntries: [route],
           future: { v7_startTransition: true, v7_relativeSplatPath: true },
         }, React.createElement(CartProvider, null,
-          React.createElement(WishlistProvider, null, React.createElement(Shop)),
+          React.createElement(WishlistProvider, null,
+            React.createElement(React.Fragment, null,
+              React.createElement(Shop),
+              React.createElement(LocationProbe),
+            ),
+          ),
         )));
       });
       await new Promise((resolve) => setTimeout(resolve, 35));
@@ -142,6 +152,56 @@ test('Shop defaults to 2026 with cultural periods, era-aware years and nested sp
       yearSelect.querySelector(`option[value="${year}"]`).textContent,
     ]);
     defaultShop.unmount();
+
+    const categoryNavigation = await renderRoute('/shop');
+    const categoryOptionLabel = (button) => [...button.querySelectorAll('span')][1]?.textContent.trim();
+    const findCategoryOption = (label) => [...categoryNavigation.container.querySelectorAll('.shop-category-options button.filter-option')]
+      .find((button) => categoryOptionLabel(button) === label);
+    const currentShopUrl = () => new URL(
+      categoryNavigation.container.querySelector('[data-testid="router-location"]').textContent,
+      'http://localhost',
+    );
+    const wearablesOption = findCategoryOption('Wearables');
+    assert.ok(wearablesOption, 'category groups are available in the Shop filter');
+    await act(async () => {
+      wearablesOption.click();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(currentShopUrl().pathname, '/shop');
+    assert.equal(currentShopUrl().searchParams.get('categoryGroup'), 'wearables');
+    assert.equal(categoryNavigation.container.querySelector('#shop-year-select').value, 'All', 'opening a category group shows the whole group instead of silently keeping the default year');
+    assert.equal(findCategoryOption('Wearables').getAttribute('aria-pressed'), 'true');
+
+    const clothingOption = findCategoryOption('Clothing');
+    assert.ok(clothingOption, 'the selected group reveals its nested categories');
+    await act(async () => {
+      clothingOption.click();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(currentShopUrl().searchParams.get('category'), 'Clothing');
+    assert.equal(currentShopUrl().searchParams.get('categoryGroup'), 'wearables');
+    assert.equal(categoryNavigation.container.querySelector('h1.display-lg').textContent.trim(), 'Clothing');
+    assert.equal(findCategoryOption('Clothing').getAttribute('aria-pressed'), 'true');
+    const clothingCards = [...categoryNavigation.container.querySelectorAll('.product-grid .product-card')];
+    assert.equal(clothingCards.length, PRODUCTS.filter((item) => item.category === 'Clothing').length);
+    assert.ok(clothingCards.every((card) => card.querySelector('.product-card-meta span:nth-child(2)')?.textContent.trim() === 'Clothing'));
+    categoryNavigation.unmount();
+
+    const categoryDeepLink = await renderRoute('/shop?category=Pottery%20%26%20Ceramics&categoryGroup=wearables');
+    const deepLinkOptions = [...categoryDeepLink.container.querySelectorAll('.shop-category-options button.filter-option')];
+    const deepLinkLabel = (button) => [...button.querySelectorAll('span')][1]?.textContent.trim();
+    const deepLinkUrl = new URL(categoryDeepLink.container.querySelector('[data-testid="router-location"]').textContent, 'http://localhost');
+    assert.equal(deepLinkUrl.searchParams.get('categoryGroup'), 'home', 'a category deep link resolves to its actual parent group');
+    assert.equal(categoryDeepLink.container.querySelector('#shop-year-select').value, 'All');
+    assert.equal(categoryDeepLink.container.querySelector('h1.display-lg').textContent.trim(), 'Pottery & Ceramics');
+    assert.equal(deepLinkOptions.find((button) => deepLinkLabel(button) === 'Home & Living')?.getAttribute('aria-pressed'), 'true');
+    assert.equal(deepLinkOptions.find((button) => deepLinkLabel(button) === 'Pottery & Ceramics')?.getAttribute('aria-pressed'), 'true');
+    categoryDeepLink.unmount();
+
+    const yearScopedCategory = await renderRoute('/shop?category=Clothing&year=2026');
+    assert.equal(yearScopedCategory.container.querySelector('#shop-year-select').value, '2026', 'an explicitly chosen year still combines with the category');
+    assert.ok(yearScopedCategory.container.querySelectorAll('.product-grid .product-card').length < PRODUCTS.filter((item) => item.category === 'Clothing').length);
+    yearScopedCategory.unmount();
 
     const olderYear = await renderRoute('/shop?year=1990');
     assert.equal(olderYear.container.querySelector('#shop-year-select').value, '1990');

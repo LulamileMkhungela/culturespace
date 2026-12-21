@@ -11,6 +11,10 @@ import CartPage from './pages/Cart.jsx';
 import Checkout from './pages/Checkout.jsx';
 import OrderSuccess from './pages/OrderSuccess.jsx';
 import About from './pages/About.jsx';
+import Watch from './pages/Watch.jsx';
+import Learn from './pages/Learn.jsx';
+import Discover from './pages/Discover.jsx';
+import Search from './pages/Search.jsx';
 import Stories from './pages/Stories.jsx';
 import StoryDetail from './pages/StoryDetail.jsx';
 import Contact from './pages/Contact.jsx';
@@ -95,6 +99,10 @@ export default function App() {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/order/:id" element={<OrderSuccess />} />
           <Route path="/about" element={<About />} />
+          <Route path="/tv" element={<Watch />} />
+          <Route path="/learn" element={<Learn />} />
+          <Route path="/discover" element={<Discover />} />
+          <Route path="/search" element={<Search />} />
           <Route path="/stories" element={<Stories />} />
           <Route path="/stories/:id" element={<StoryDetail />} />
           <Route path="/contact" element={<Contact />} />

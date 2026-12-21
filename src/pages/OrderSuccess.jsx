@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { WHATSAPP_NUMBER, SITE } from '../config.js';
 import { formatPrice } from '../utils/format.js';
 import { useCart } from '../context/CartContext.jsx';
 import { getWhatsAppOrderUrl } from '../utils/whatsapp.js';
@@ -17,6 +18,7 @@ export default function OrderSuccess() {
   const placed = params.get('placed') === '1';
   const paidReturn = params.get('paid') === '1';
   const failed = params.get('failed') === '1';
+  const whatsappEnabled = Boolean(WHATSAPP_NUMBER);
 
   useEffect(() => {
     let active = true;
@@ -126,40 +128,48 @@ export default function OrderSuccess() {
     );
   }
 
-  const isPaid = order.paymentStatus === 'paid' || order.paymentStatus === 'paid_demo';
+  const isDemoPaid = order.paymentStatus === 'paid_demo';
+  const isPaid = order.paymentStatus === 'paid' || isDemoPaid;
   const isCod = order.paymentMethod === 'cod';
   const isWhatsApp = order.paymentMethod === 'whatsapp';
   const isCancelled = order.status === 'cancelled';
   const isPendingDemo = isDemo && !isPaid && !isCancelled;
+  const orderEmailUrl = `mailto:${SITE.email}?subject=${encodeURIComponent(`Culture Space order ${order.ref}`)}&body=${encodeURIComponent(`Hi Culture Space,\n\nI need help completing or confirming order ${order.ref}. Please confirm availability, payment and delivery details.\n\nThank you.`)}`;
 
   const headline = isCancelled
     ? 'Payment cancelled'
-    : isPaid
-      ? 'Payment received'
-      : isCod
-        ? 'Order placed'
-        : isWhatsApp
-          ? 'Order sent to WhatsApp'
-          : failed
-            ? 'Payment failed'
-            : 'Almost there';
+    : isDemoPaid
+      ? 'Demo payment simulated'
+      : isPaid
+        ? 'Payment received'
+        : isCod
+          ? 'Order request recorded'
+          : isWhatsApp
+            ? (whatsappEnabled ? 'Order prepared for WhatsApp' : 'Order recorded; WhatsApp unavailable')
+            : failed
+              ? 'Payment failed'
+              : 'Almost there';
 
   const sub =
     isCancelled
       ? 'This payment was cancelled. Your bag is safe — you can try again whenever you’re ready.'
-      : isPaid
-        ? 'Thank you for supporting Culture Space. Your order has been confirmed and we’ll be in touch with delivery updates.'
-        : isCod
-          ? 'Thank you for your order. You chose cash or card on delivery — please have your cash or card ready when your order arrives.'
-          : isWhatsApp
-            ? 'Your order details were prepared for WhatsApp. If WhatsApp opened, send the message to complete your order. If it didn’t open, email us or message us on WhatsApp and quote your reference.'
-            : failed
-              ? 'Yoco did not return a successful payment confirmation. If you see a charge on your account, contact us before trying again.'
-              : isDemo
-                ? 'This is a Yoco demo checkout (no real payment is taken in demo mode). Complete the demo payment below to see the full order flow.'
-                : paidReturn && !isPaid
-                  ? 'Yoco has returned you to Culture Space. We are checking for payment confirmation; this can take a moment. Please do not pay again while we verify.'
-                  : 'Your order was created. If you completed payment, confirmation will reflect shortly.';
+      : isDemoPaid
+        ? 'This is a simulated checkout only: no real payment was taken and no order was sent for fulfilment.'
+        : isPaid
+          ? 'Your payment was confirmed. This site does not yet send automatic fulfilment or delivery updates; email Culture Space if you need a follow-up.'
+          : isCod
+            ? 'Your cash/card-on-delivery request was recorded. Stock and delivery are not confirmed until Culture Space follows up; this preview does not send an automatic merchant notification.'
+            : isWhatsApp
+              ? whatsappEnabled
+                ? 'Your order details are ready for WhatsApp. If the app opened, send the message to complete your order. Otherwise, use the link below and quote your reference.'
+                : 'Your order was recorded, but WhatsApp is not configured on this site. Email Culture Space with your order reference to confirm the next steps.'
+              : failed
+                ? 'Yoco did not return a successful payment confirmation. If you see a charge on your account, contact us before trying again.'
+                : isDemo
+                  ? 'This is a Yoco demo checkout (no real payment is taken in demo mode). Complete the demo payment below to see the full order flow.'
+                  : paidReturn && !isPaid
+                    ? 'Yoco has returned you to Culture Space. We are checking for payment confirmation; this can take a moment. Please do not pay again while we verify.'
+                    : 'Your order was created. If you completed payment, confirmation will reflect shortly.';
 
   return (
     <div className="order-success">
@@ -175,7 +185,7 @@ export default function OrderSuccess() {
             )}
           </div>
 
-          <p className="eyebrow">{isCod ? 'Cash or card on delivery' : isWhatsApp ? 'WhatsApp Order' : isDemo ? 'Yoco Demo Checkout' : 'Order Confirmation'}</p>
+          <p className="eyebrow">{isCod ? 'Cash or card on delivery' : isWhatsApp ? (whatsappEnabled ? 'WhatsApp Order' : 'Order Enquiry') : isDemo ? 'Yoco Demo Checkout' : 'Order Confirmation'}</p>
           <h1 className="display-lg">{headline}</h1>
           <p className="lead">{sub}</p>
 
@@ -183,11 +193,17 @@ export default function OrderSuccess() {
             Order reference: <strong>{order.ref}</strong>
           </div>
 
+          {(isCod || (isPaid && !isDemoPaid)) && (
+            <div style={{ marginBottom: 24 }}>
+              <a href={orderEmailUrl} className="btn btn-outline">Email Culture Space with this order reference</a>
+            </div>
+          )}
+
           {isPendingDemo && (
             <div style={{ background: '#FBF6EE', border: '1px solid #E8D9BE', padding: 24, borderRadius: 4, margin: '0 0 28px', textAlign: 'left' }}>
               <p style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#8A5A12', marginBottom: 10 }}>Demo mode</p>
               <p style={{ fontSize: 15, lineHeight: 1.8, color: 'var(--ink-soft)', marginBottom: 18 }}>
-                No Yoco secret key is configured on this environment, so this checkout is running in <strong>demo mode</strong>. In production, this button would be replaced by the real Yoco payment page.
+                This environment is using a <strong>demo checkout</strong>; no real payment is taken. Live card payments require valid Yoco API and webhook secrets plus a public HTTPS site URL. Until all are configured, card payment is unavailable.
               </p>
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                 <button className="btn btn-primary" onClick={confirmDemo} disabled={acting}>
@@ -198,7 +214,7 @@ export default function OrderSuccess() {
                 </button>
               </div>
               <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 14, lineHeight: 1.7 }}>
-                To enable real Yoco payments, set <code>YOCO_SECRET_KEY</code> in your environment (see <code>.env.example</code>).
+                See <code>.env.example</code> for the required server-side Yoco setup. Never place payment secrets in client-side <code>VITE_*</code> variables.
               </p>
             </div>
           )}
@@ -230,9 +246,9 @@ export default function OrderSuccess() {
             <div className="order-detail-block">
               <h3>Payment</h3>
               <p>
-                {isCod ? 'Cash or card on delivery' : isWhatsApp ? 'WhatsApp (confirm with Culture Space)' : 'Yoco (Online payment)'}{'\n'}
-                Status: <strong style={{ color: isPaid ? 'var(--moss)' : isCancelled ? 'var(--danger)' : 'var(--ink)' }}>
-                  {isPaid ? 'Paid' : isCod ? 'Pay on delivery' : isWhatsApp ? 'Awaiting WhatsApp confirmation' : isCancelled ? 'Cancelled' : 'Pending'}
+                {isCod ? 'Cash or card on delivery' : isWhatsApp ? (whatsappEnabled ? 'WhatsApp (confirm with Culture Space)' : 'Email enquiry (confirm with Culture Space)') : isDemoPaid ? 'Yoco demo (no charge)' : 'Yoco online payment'}{'\n'}
+                Status: <strong style={{ color: isPaid && !isDemoPaid ? 'var(--moss)' : isCancelled ? 'var(--danger)' : 'var(--ink)' }}>
+                  {isDemoPaid ? 'Simulated — no charge' : isPaid ? 'Paid' : isCod ? 'Awaiting stock & delivery confirmation' : isWhatsApp ? (whatsappEnabled ? 'Awaiting WhatsApp confirmation' : 'Awaiting email confirmation') : isCancelled ? 'Cancelled' : 'Pending'}
                 </strong>
               </p>
             </div>
@@ -258,27 +274,31 @@ export default function OrderSuccess() {
 
           {isWhatsApp && (
             <div style={{ marginTop: 8, marginBottom: 8 }}>
-              <a
-                href={getWhatsAppOrderUrl({
-                  items: order.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price, size: i.size, color: i.color })),
-                  subtotal: order.totals.subtotal,
-                  delivery: order.totals.delivery,
-                  total: order.totals.total,
-                  customer: {
-                    name: `${order.customer.firstName} ${order.customer.lastName}`,
-                    phone: order.customer.phone,
-                    email: order.customer.email,
-                    address: `${order.delivery.address1}${order.delivery.address2 ? ', ' + order.delivery.address2 : ''}, ${order.delivery.city}, ${order.delivery.province} ${order.delivery.postalCode}`,
-                  },
-                  notes: order.delivery.notes || '',
-                })}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-primary"
-                style={{ background: '#2f7a4f', borderColor: '#2f7a4f' }}
-              >
-                Open WhatsApp to send order
-              </a>
+              {whatsappEnabled ? (
+                <a
+                  href={getWhatsAppOrderUrl({
+                    items: order.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price, size: i.size, color: i.color })),
+                    subtotal: order.totals.subtotal,
+                    delivery: order.totals.delivery,
+                    total: order.totals.total,
+                    customer: {
+                      name: `${order.customer.firstName} ${order.customer.lastName}`,
+                      phone: order.customer.phone,
+                      email: order.customer.email,
+                      address: `${order.delivery.address1}${order.delivery.address2 ? ', ' + order.delivery.address2 : ''}, ${order.delivery.city}, ${order.delivery.province} ${order.delivery.postalCode}`,
+                    },
+                    notes: order.delivery.notes || '',
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary"
+                  style={{ background: '#2f7a4f', borderColor: '#2f7a4f' }}
+                >
+                  Open WhatsApp to send order
+                </a>
+              ) : (
+                <a href={orderEmailUrl} className="btn btn-primary">Email us to complete this enquiry</a>
+              )}
             </div>
           )}
 
