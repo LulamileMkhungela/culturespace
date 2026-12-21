@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { STORIES } from '../data/stories.js';
 import { formatDate } from '../utils/format.js';
 import Newsletter from '../components/Newsletter.jsx';
+import { publicAssetUrl } from '../utils/public-asset.js';
 
 export default function Stories() {
   const [featured, ...rest] = [...STORIES].sort((a, b) => b.date.localeCompare(a.date));
@@ -27,7 +28,7 @@ export default function Stories() {
           {featured && (
             <article style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,0.8fr)', gap: 40, marginBottom: 64, alignItems: 'center' }} className="journal-featured">
               <Link to={`/stories/${featured.id}`} style={{ display: 'block', overflow: 'hidden', borderRadius: 2, background: '#DDD5C8', aspectRatio: '4/3' }}>
-                <img src={featured.image} alt={featured.title} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'saturate(0.82)' }} loading="lazy" />
+                <img src={publicAssetUrl(featured.image)} alt={featured.title} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'saturate(0.82)' }} loading="lazy" />
               </Link>
               <div>
                 <div className="story-card-meta">
@@ -50,7 +51,7 @@ export default function Stories() {
             {rest.map((s) => (
               <article className="story-card" key={s.id}>
                 <Link to={`/stories/${s.id}`} className="story-card-media">
-                  <img src={s.image} alt={s.title} loading="lazy" />
+                  <img src={publicAssetUrl(s.image)} alt={s.title} loading="lazy" />
                 </Link>
                 <div className="story-card-meta">
                   <span className="cat">{s.category}</span>

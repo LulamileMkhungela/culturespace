@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
 import CartDrawer from './components/CartDrawer.jsx';
@@ -43,7 +43,7 @@ function NotFound() {
         <p className="eyebrow">404</p>
         <h1 className="display-lg">This page wandered off.</h1>
         <p className="lead">The page you're looking for doesn't exist — but your roots are still here.</p>
-        <a className="btn btn-primary" href="/shop">Shop the collection</a>
+        <Link className="btn btn-primary" to="/shop">Shop the collection</Link>
       </div>
     </div>
   );

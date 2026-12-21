@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Newsletter from '../components/Newsletter.jsx';
 import HeritageIcon from '../components/HeritageIcon.jsx';
+import { publicAssetUrl } from '../utils/public-asset.js';
 
 export default function About() {
   return (
@@ -9,7 +10,7 @@ export default function About() {
       <section className="about-hero">
         <div className="about-hero-bg">
           <img
-            src="/images/hero-culture-space.jpg"
+            src={publicAssetUrl('/images/hero-culture-space.jpg')}
             alt="Contemporary South African streetwear beside a geometric city mural"
           />
           <div className="about-hero-overlay" />
@@ -30,7 +31,7 @@ export default function About() {
           <div className="about-split">
             <div className="about-split-media">
               <img
-                src="/images/sa-craft-maker.jpg"
+                src={publicAssetUrl('/images/sa-craft-maker.jpg')}
                 alt="Hands arranging glass beads in a craft workshop"
                 loading="lazy"
               />
@@ -79,7 +80,7 @@ export default function About() {
             </div>
             <div className="about-split-media">
               <img
-                src="/images/sa-beadwork-jewelry.jpg"
+                src={publicAssetUrl('/images/sa-beadwork-jewelry.jpg')}
                 alt="Handmade beadwork jewellery in a close editorial view"
                 loading="lazy"
               />
@@ -143,7 +144,7 @@ export default function About() {
           </div>
           <Link className="tv-banner-media" to="/tv" aria-label="Explore the third-party heritage video watchlist">
             <img
-              src="/images/sa-music-heritage.jpg"
+              src={publicAssetUrl('/images/sa-music-heritage.jpg')}
               alt="A collection of instruments and recordings representing South African music"
               loading="lazy"
             />
@@ -161,7 +162,7 @@ export default function About() {
           <div className="about-split">
             <div className="about-split-media">
               <img
-                src="/images/sa-language-cards.jpg"
+                src={publicAssetUrl('/images/sa-language-cards.jpg')}
                 alt="Language learning cards featuring South African greetings"
                 loading="lazy"
               />

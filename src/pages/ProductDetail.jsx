@@ -6,6 +6,7 @@ import { useCart } from '../context/CartContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
 import { WHATSAPP_NUMBER, SITE } from '../config.js';
 import { formatDate, formatPrice, DELIVERY_FEE, FREE_DELIVERY_THRESHOLD } from '../utils/format.js';
+import { publicAssetUrl } from '../utils/public-asset.js';
 import { getWhatsAppProductUrl } from '../utils/whatsapp.js';
 import ProductCard from '../components/ProductCard.jsx';
 
@@ -120,7 +121,7 @@ export default function ProductDetail() {
                   {product.badge}
                 </span>
               )}
-              <img src={product.images?.[activeImage] || product.images?.[0]} alt={product.name} />
+              <img src={publicAssetUrl(product.images?.[activeImage] || product.images?.[0])} alt={product.name} />
             </div>
             {product.images?.length > 1 && (
               <div className="pdp-thumbs">
@@ -132,7 +133,7 @@ export default function ProductDetail() {
                     aria-label={`View image ${i + 1}`}
                     aria-pressed={i === activeImage}
                   >
-                    <img src={img} alt="" loading="lazy" />
+                    <img src={publicAssetUrl(img)} alt="" loading="lazy" />
                   </button>
                 ))}
               </div>

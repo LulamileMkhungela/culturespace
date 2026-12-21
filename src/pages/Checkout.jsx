@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
 import { WHATSAPP_NUMBER } from '../config.js';
 import { formatPrice, DELIVERY_FEE, FREE_DELIVERY_THRESHOLD } from '../utils/format.js';
+import { publicAssetUrl } from '../utils/public-asset.js';
 import { getWhatsAppOrderUrl } from '../utils/whatsapp.js';
 
 const PROVINCES = [
@@ -376,7 +377,7 @@ export default function Checkout() {
               <div className="review-items">
                 {items.map((item) => (
                   <div className="review-item" key={item.key}>
-                    <img src={item.image} alt={item.name} loading="lazy" />
+                    <img src={publicAssetUrl(item.image)} alt={item.name} loading="lazy" />
                     <div>
                       <div className="review-item-name">{item.name}</div>
                       <div className="review-item-meta">

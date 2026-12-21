@@ -9,6 +9,7 @@ import {
   LANGUAGE_ACTIVITY_SOURCES,
 } from '../data/language-activities.js';
 import HeritageIcon from '../components/HeritageIcon.jsx';
+import { publicAssetUrl } from '../utils/public-asset.js';
 
 const MOMENT_DETAILS = {
   greeting: { label: 'Say hello', prompt: 'Open the exchange' },
@@ -122,7 +123,7 @@ function LanguageActivityStudio({ lesson, pathway }) {
           return (
             <article className={`language-lab-activity-card mode-${activity.mode}`} key={activity.id} data-activity-mode={activity.mode}>
               <div className="language-lab-activity-art">
-                <img src={mode.image} alt={mode.imageAlt} loading="lazy" />
+                <img src={publicAssetUrl(mode.image)} alt={mode.imageAlt} loading="lazy" />
                 <span className="language-lab-activity-mode">
                   <HeritageIcon type={mode.icon} size={20} /> {mode.label}
                 </span>
@@ -247,7 +248,7 @@ export default function Learn() {
 
           <figure className="language-lab-hero-visual">
             <img
-              src="/images/learn-greeting-conversation.jpg"
+              src={publicAssetUrl('/images/learn-greeting-conversation.jpg')}
               alt="Illustrative image of two women sharing a warm greeting in a neighborhood courtyard"
               fetchpriority="high"
             />

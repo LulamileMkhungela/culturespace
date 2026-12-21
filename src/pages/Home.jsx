@@ -6,6 +6,7 @@ import Newsletter from '../components/Newsletter.jsx';
 import { getFeaturedProducts } from '../data/products.js';
 import { STORIES } from '../data/stories.js';
 import { formatDate } from '../utils/format.js';
+import { publicAssetUrl } from '../utils/public-asset.js';
 import { UNISA_OPEN_OVERVIEW } from '../data/language-lessons.js';
 
 const FEATURED = getFeaturedProducts().slice(0, 4);
@@ -127,7 +128,7 @@ export default function Home() {
       <section className="hero home-hero">
         <div className="hero-media">
           <img
-            src="/images/hero-culture-space.jpg"
+            src={publicAssetUrl('/images/hero-culture-space.jpg')}
             alt="People in contemporary South African streetwear beside a geometric city mural"
             fetchpriority="high"
           />
@@ -191,7 +192,7 @@ export default function Home() {
                 to={`/shop?culture=${encodeURIComponent(root.culture)}`}
                 className="category-tile home-culture-card"
               >
-                <img src={root.image} alt={root.alt} loading="lazy" />
+                <img src={publicAssetUrl(root.image)} alt={root.alt} loading="lazy" />
                 <div className="category-tile-overlay" />
                 <div className="category-tile-content">
                   <span className="category-tile-label">{root.label}</span>
@@ -242,7 +243,7 @@ export default function Home() {
         <div className="container home-story-grid">
           <div className="home-story-media">
             <img
-              src="/images/sa-craft-maker.jpg"
+              src={publicAssetUrl('/images/sa-craft-maker.jpg')}
               alt="Hands threading beads, carrying traditional craft into everyday life"
               loading="lazy"
             />
@@ -287,7 +288,7 @@ export default function Home() {
               {JOURNAL.map((story) => (
                 <article className="story-card" key={story.id}>
                   <Link to={`/stories/${story.id}`} className="story-card-media">
-                    <img src={story.image} alt={story.title} loading="lazy" />
+                    <img src={publicAssetUrl(story.image)} alt={story.title} loading="lazy" />
                   </Link>
                   <div className="story-card-meta">
                     <span className="cat">{story.category}</span>

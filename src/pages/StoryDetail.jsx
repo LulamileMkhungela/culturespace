@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { getStoryById, STORIES } from '../data/stories.js';
 import { formatDate } from '../utils/format.js';
 import Newsletter from '../components/Newsletter.jsx';
+import { publicAssetUrl } from '../utils/public-asset.js';
 
 export default function StoryDetail() {
   const { id } = useParams();
@@ -43,7 +44,7 @@ export default function StoryDetail() {
             <h1>{story.title}</h1>
             <p className="story-hero-lead">{story.excerpt}</p>
           </div>
-          <img className="story-hero-image" src={story.image} alt={story.title} />
+          <img className="story-hero-image" src={publicAssetUrl(story.image)} alt={story.title} />
         </div>
       </div>
 
@@ -87,7 +88,7 @@ export default function StoryDetail() {
               {more.map((s) => (
                 <article className="story-card" key={s.id}>
                   <Link to={`/stories/${s.id}`} className="story-card-media">
-                    <img src={s.image} alt={s.title} loading="lazy" />
+                    <img src={publicAssetUrl(s.image)} alt={s.title} loading="lazy" />
                   </Link>
                   <div className="story-card-meta">
                     <span className="cat">{s.category}</span>
