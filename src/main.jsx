@@ -5,11 +5,16 @@ import App from './App.jsx';
 import { CartProvider } from './context/CartContext.jsx';
 import { WishlistProvider } from './context/WishlistContext.jsx';
 import { getGitHubPagesFallbackLocation } from './utils/github-pages.js';
-import { getRouterMode } from './utils/router-mode.js';
+import { getRouterMode, normalizePrerenderedStoryPath } from './utils/router-mode.js';
 import './index.css';
 
 const baseUrl = import.meta.env.BASE_URL;
-const useHashRouter = getRouterMode(baseUrl) === 'hash';
+const normalizedStoryPath = normalizePrerenderedStoryPath(baseUrl, window.location.pathname);
+if (normalizedStoryPath) {
+  const { search, hash } = window.location;
+  window.history.replaceState(window.history.state, '', `${normalizedStoryPath}${search}${hash}`);
+}
+const useHashRouter = getRouterMode(baseUrl, window.location.pathname) === 'hash';
 const Router = useHashRouter ? HashRouter : BrowserRouter;
 const routerProps = useHashRouter
   ? { future: { v7_startTransition: true, v7_relativeSplatPath: true } }
