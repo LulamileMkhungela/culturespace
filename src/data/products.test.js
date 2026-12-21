@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CULTURES, PRODUCTS, getAudienceCategory, matchesAudience } from './products.js';
 
+test('catalogue uses community and culture labels without a generic tribal tag', () => {
+  assert.ok(PRODUCTS.length > 0);
+  for (const product of PRODUCTS) {
+    assert.ok(!(product.tags || []).some((tag) => /^(tribe|tribal)$/i.test(tag)), `${product.id} should not use a generic tribal tag`);
+  }
+});
+
 test('Men, Women and Unisex audience filters match only their explicit catalog labels', () => {
   assert.equal(matchesAudience('Men', ['Men']), true);
   assert.equal(matchesAudience('Unisex', ['Men']), false);

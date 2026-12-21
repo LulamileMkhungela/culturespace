@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { WHATSAPP_NUMBER } from '../config.js';
 import { useCart } from '../context/CartContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
 import { formatPrice, FREE_DELIVERY_THRESHOLD } from '../utils/format.js';
@@ -130,7 +131,10 @@ export default function CartDrawer() {
               <span>Total</span>
               <span>{formatPrice(subtotal)}</span>
             </div>
-            <p className="cart-drawer-note">Delivery &amp; taxes calculated at checkout. Pay with Yoco, Cash on Delivery, or complete your order on WhatsApp.</p>
+            <p className="cart-drawer-note">
+              Delivery &amp; taxes calculated at checkout. Choose from the payment methods available there.
+              {WHATSAPP_NUMBER ? ' WhatsApp orders are also available.' : ''}
+            </p>
             <div className="cart-drawer-actions">
               <Link to="/checkout" className="btn btn-primary btn-block" onClick={closeCart}>Checkout</Link>
               <Link to="/cart" className="btn btn-outline btn-block" onClick={closeCart}>View bag</Link>

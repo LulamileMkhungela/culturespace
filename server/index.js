@@ -15,6 +15,7 @@ const PORT = Number(process.env.PORT || 4000);
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const YOCO_SECRET_KEY = (process.env.YOCO_SECRET_KEY || '').trim();
 const YOCO_WEBHOOK_SECRET = (process.env.YOCO_WEBHOOK_SECRET || '').trim();
+const WHATSAPP_NUMBER = String(process.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '');
 const YOCO_API_URL = 'https://payments.yoco.com/api/checkouts';
 
 const app = express();
@@ -151,8 +152,31 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'culturespace' });
 });
 
+// Expose only public availability flags so checkout can avoid offering methods that
+// the current deployment cannot complete. Never return payment credentials.
+app.get('/api/checkout/config', (req, res) => {
+  let yocoMode = 'unavailable';
+  if (!YOCO_SECRET_KEY && !IS_PRODUCTION) {
+    yocoMode = 'demo';
+  } else if (YOCO_SECRET_KEY && YOCO_WEBHOOK_SECRET) {
+    try {
+      getPublicBaseUrl(req);
+      yocoMode = 'live';
+    } catch {
+      // Keep live card checkout disabled until all server configuration is valid.
+    }
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ yocoMode, whatsappEnabled: Boolean(WHATSAPP_NUMBER) });
+});
+
 app.post('/api/orders/cod', handleOrderCreation('cod'));
-app.post('/api/orders/whatsapp', handleOrderCreation('whatsapp'));
+app.post('/api/orders/whatsapp', (req, res) => {
+  if (!WHATSAPP_NUMBER) {
+    return res.status(503).json({ error: 'WhatsApp ordering is not configured yet. Please choose cash on delivery or contact us by email.' });
+  }
+  return handleOrderCreation('whatsapp')(req, res);
+});
 
 app.post('/api/checkout/yoco', async (req, res) => {
   const quote = validateAndQuoteOrder(req.body);

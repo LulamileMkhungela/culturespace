@@ -25,6 +25,20 @@ import {
 
 const product = (id) => PRODUCTS.find((item) => item.id === id);
 
+test('catalogue avoids invented review scores and maps legacy bestseller browsing to editorial picks', () => {
+  for (const item of PRODUCTS) {
+    assert.equal(item.rating, undefined, `${item.id} must not publish an unverified rating`);
+    assert.equal(item.reviewCount, undefined, `${item.id} must not publish an unverified review count`);
+    assert.doesNotMatch(item.badge || '', /^(best seller|bestseller|popular|.*favourite)$/i, `${item.id} must not imply unverified popularity`);
+  }
+
+  assert.deepEqual(
+    PRODUCTS.filter((item) => matchesProductFilters(item, { view: 'bestsellers' })).map((item) => item.id),
+    PRODUCTS.filter((item) => matchesProductFilters(item, { view: 'featured' })).map((item) => item.id),
+    'old bestseller links remain usable as editorial featured picks',
+  );
+});
+
 test('sport browse includes explicit sport tags and sport-category items across product types', () => {
   const cricketCap = product('proteas-cricket-cap');
   assert.equal(cricketCap.category, 'Accessories');

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
@@ -6,8 +6,11 @@ import BrandMark from './BrandMark.jsx';
 
 const NAV_LINKS = [
   { to: '/shop', label: 'Shop' },
+  { to: '/discover', label: 'Discover', clarifier: 'Heritage & activities' },
+  { to: '/tv', label: 'Watch' },
+  { to: '/learn', label: 'Learn', clarifier: 'Languages' },
+  { to: '/stories', label: 'Journal' },
   { to: '/about', label: 'Our Story' },
-  { to: '/stories', label: 'Stories' },
   { to: '/contact', label: 'Contact' },
 ];
 
@@ -55,6 +58,11 @@ export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState('');
+  const searchButtonRef = useRef(null);
+  const searchInputRef = useRef(null);
+  const searchPanelRef = useRef(null);
+  const mobileMenuButtonRef = useRef(null);
+  const mobileNavRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -63,11 +71,59 @@ export default function Header() {
     setSearchOpen(false);
   }, [location.pathname, location.search]);
 
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (!searchOpen && !mobileOpen) return undefined;
+
+    const closeOnOutsidePointer = (event) => {
+      const target = event.target;
+      if (
+        searchOpen &&
+        !searchPanelRef.current?.contains(target) &&
+        !searchButtonRef.current?.contains(target)
+      ) {
+        setSearchOpen(false);
+      }
+      if (
+        mobileOpen &&
+        !mobileNavRef.current?.contains(target) &&
+        !mobileMenuButtonRef.current?.contains(target)
+      ) {
+        setMobileOpen(false);
+      }
+    };
+
+    const closeOnEscape = (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setSearchOpen(false);
+      setMobileOpen(false);
+      if (searchOpen) searchButtonRef.current?.focus();
+      else if (mobileOpen) mobileMenuButtonRef.current?.focus();
+    };
+
+    document.addEventListener('pointerdown', closeOnOutsidePointer);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePointer);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [searchOpen, mobileOpen]);
+
   const submitSearch = (e) => {
     e.preventDefault();
     const term = q.trim();
     if (!term) return;
-    navigate(`/shop?q=${encodeURIComponent(term)}`);
+    navigate(`/search?q=${encodeURIComponent(term)}`);
+    setSearchOpen(false);
+    setQ('');
+  };
+
+  const searchForTopic = (term) => {
+    navigate(`/search?q=${encodeURIComponent(term)}`);
     setSearchOpen(false);
     setQ('');
   };
@@ -76,6 +132,7 @@ export default function Header() {
     <header className="site-header">
       <div className="header-inner">
         <button
+          ref={mobileMenuButtonRef}
           className="icon-btn mobile-menu-toggle"
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={mobileOpen}
@@ -95,19 +152,21 @@ export default function Header() {
         <nav className="main-nav" aria-label="Primary navigation">
           {NAV_LINKS.map((l) => (
             <NavLink key={l.to} to={l.to} className={({ isActive }) => (isActive ? 'active' : '')}>
-              {l.label}
+              {l.clarifier ? <><span>{l.label}</span><small className="nav-link-clarifier">{l.clarifier}</small></> : l.label}
             </NavLink>
           ))}
         </nav>
 
         <div className="header-actions">
           <button
+            ref={searchButtonRef}
             className="icon-btn"
-            aria-label="Search"
+            aria-label={searchOpen ? 'Close site search' : 'Open site search'}
             aria-expanded={searchOpen}
+            aria-controls="site-search-panel"
             onClick={() => { setSearchOpen((v) => !v); setMobileOpen(false); }}
           >
-            <IconSearch />
+            {searchOpen ? <IconClose /> : <IconSearch />}
           </button>
           <Link className="icon-btn" to="/saved" aria-label={`Saved items, ${wishCount} items`}>
             <IconHeart />
@@ -120,34 +179,38 @@ export default function Header() {
         </div>
       </div>
 
-      <div className={`search-overlay ${searchOpen ? 'open' : ''}`}>
-        <form className="search-form" onSubmit={submitSearch} role="search">
+      <div
+        ref={searchPanelRef}
+        id="site-search-panel"
+        className={`search-overlay ${searchOpen ? 'open' : ''}`}
+        aria-hidden={!searchOpen}
+      >
+        <form className="search-form" onSubmit={submitSearch} role="search" aria-label="Search all Culture Space content">
           <input
+            ref={searchInputRef}
             className="search-input"
             type="search"
-            placeholder="Search for products, culture, stories..."
+            placeholder="Search language, history, place, event, activity, music..."
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            aria-label="Search the site"
-            autoFocus={searchOpen}
+            aria-label="Search the whole site"
           />
           <button type="submit" className="btn btn-primary btn-sm">Search</button>
         </form>
-        <div className="search-suggestions">
-          <span>Popular:</span>
-          <button type="button" onClick={() => { navigate('/shop?culture=Culture+Space'); setSearchOpen(false); }}>Culture Space</button>
-          <button type="button" onClick={() => { navigate('/shop?culture=Zulu'); setSearchOpen(false); }}>Zulu</button>
-          <button type="button" onClick={() => { navigate('/shop?era=1990s'); setSearchOpen(false); }}>1990s</button>
-          <button type="button" onClick={() => { navigate('/shop?era=1980s'); setSearchOpen(false); }}>1980s</button>
-          <button type="button" onClick={() => { navigate('/shop?category=Clothing&audience=Women'); setSearchOpen(false); }}>Women</button>
-          <button type="button" onClick={() => { navigate('/shop?category=Clothing&audience=Kids'); setSearchOpen(false); }}>Kids</button>
+        <div className="search-suggestions" role="group" aria-label="Suggested topics">
+          <span>Try a topic:</span>
+          <button type="button" onClick={() => searchForTopic('isiZulu')}>isiZulu</button>
+          <button type="button" onClick={() => searchForTopic('Pantsula')}>Pantsula</button>
+          <button type="button" onClick={() => searchForTopic('Maboneng')}>Maboneng</button>
+          <button type="button" onClick={() => searchForTopic('Gusheshe')}>Gusheshe</button>
+          <button type="button" onClick={() => searchForTopic('Ndebele beadwork')}>Ndebele beadwork</button>
         </div>
       </div>
 
-      <div className={`mobile-nav ${mobileOpen ? 'open' : ''}`}>
+      <div ref={mobileNavRef} className={`mobile-nav ${mobileOpen ? 'open' : ''}`} aria-hidden={!mobileOpen}>
         {NAV_LINKS.map((l) => (
           <NavLink key={l.to} to={l.to} onClick={() => setMobileOpen(false)}>
-            {l.label}
+            {l.clarifier ? <><span>{l.label}</span><small className="nav-link-clarifier">{l.clarifier}</small></> : l.label}
           </NavLink>
         ))}
         <NavLink to="/saved" onClick={() => setMobileOpen(false)}>Saved Items {wishCount > 0 ? `(${wishCount})` : ''}</NavLink>

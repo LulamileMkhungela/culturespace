@@ -33,7 +33,7 @@ export default function Newsletter() {
             <p className="eyebrow">Join the Movement</p>
             <h2 className="display-lg">Heritage, in your inbox.</h2>
             <p className="lead">
-              Get first access to new drops, cultural stories, language lessons and Culture Space TV updates. No noise — just roots.
+              Get new drops, selected South African heritage stories, language starters and credited video picks. No noise — just roots.
             </p>
           </div>
           <div>
